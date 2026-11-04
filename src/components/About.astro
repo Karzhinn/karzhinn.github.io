@@ -8,6 +8,17 @@ import { about } from '../data/site';
       <p class="eyebrow" data-reveal="up"><span class="eyebrow-index">01</span>About</p>
       <h2 class="h2 about-title" id="about-title" data-reveal="blur">{about.title}</h2>
       <p class="lead about-lead" data-reveal="up">{about.lead}</p>
+      <p class="about-body" data-reveal="up">{about.body}</p>
+      <dl class="about-stats" data-reveal="up">
+        {
+          about.stats.map((stat) => (
+            <div class="stat">
+              <dt>{stat.label}</dt>
+              <dd>{stat.value}</dd>
+            </div>
+          ))
+        }
+      </dl>
     </header>
 
     <div class="about-visual" aria-hidden="true">
@@ -82,6 +93,44 @@ import { about } from '../data/site';
 
   .about-lead {
     max-width: 36ch;
+  }
+
+  .about-body {
+    max-width: 48ch;
+    font-size: 1.0625rem;
+    line-height: 1.65;
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  /* Number on top, label underneath; dt comes first in the markup for screen readers. */
+  .about-stats {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 11rem));
+    gap: 1.5rem 2.5rem;
+    margin-top: 0.75rem;
+  }
+
+  .stat {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.35rem;
+    padding-top: 1rem;
+    border-top: 1px solid var(--line-2);
+  }
+
+  .stat dd {
+    font-size: clamp(2.2rem, 1.6rem + 1.6vw, 3.1rem);
+    font-weight: 630;
+    line-height: 1;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat dt {
+    font-size: var(--fs-micro);
+    font-weight: 560;
+    color: var(--text-2);
   }
 
   /* ---------- sticky 3D stage ---------- */

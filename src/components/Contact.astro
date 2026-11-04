@@ -14,7 +14,7 @@ import { site } from '../data/site';
     </h2>
 
     <p class="lead contact-lead" data-reveal="up">
-      Have a project, a role, or an idea worth building? I’d love to hear about it.
+      Based in {site.location}. Have a project, a role, or an idea worth building? I’d love to hear about it.
     </p>
 
     <div class="contact-actions" data-reveal="up">
@@ -35,6 +35,9 @@ import { site } from '../data/site';
     </div>
 
     <ul class="contact-links" role="list" data-reveal="up">
+      <li>
+        <a class="contact-link" href={site.phone.href}>{site.phone.display}</a>
+      </li>
       <li>
         <a class="contact-link" href={site.links.github} target="_blank" rel="noopener noreferrer">
           GitHub
@@ -123,7 +126,9 @@ import { site } from '../data/site';
 
   .contact-links {
     display: flex;
-    gap: 2.25rem;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0.75rem 2.25rem;
     margin-top: clamp(2.5rem, 5vw, 3.5rem);
   }
 

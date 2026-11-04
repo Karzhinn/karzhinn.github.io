@@ -18,7 +18,8 @@ export function initNav(lenis: Lenis | null) {
 
   /* ---------- scroll states ---------- */
   const bar = shell.querySelector<HTMLElement>('.nav');
-  const stages = Array.from(document.querySelectorAll<HTMLElement>('[data-stage]'));
+  // Dark surfaces the bar should switch to dark glass over: the Design band and the Zman panel.
+  const stages = Array.from(document.querySelectorAll<HTMLElement>('[data-stage], [data-nav-dark]'));
 
   const onScroll = () => {
     const y = window.scrollY;

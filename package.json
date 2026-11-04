@@ -3,7 +3,7 @@
   "type": "module",
   "version": "1.0.0",
   "private": true,
-  "description": "Personal portfolio of Karzhin Kamal, Software Engineer.",
+  "description": "Personal portfolio of Karzhin Kamal, Full-Stack Developer and UI/UX Designer.",
   "scripts": {
     "dev": "astro dev",
     "build": "astro check && astro build",

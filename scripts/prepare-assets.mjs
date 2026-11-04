@@ -52,7 +52,7 @@ const background = Buffer.from(`
     <text x="82" y="200" font-size="21" font-weight="600" fill="#85858d" letter-spacing="2">PORTFOLIO</text>
     <text x="76" y="304" font-size="96" font-weight="700" fill="url(#metal)" letter-spacing="-4">Karzhin</text>
     <text x="76" y="400" font-size="96" font-weight="700" fill="url(#metal)" letter-spacing="-4">Kamal</text>
-    <text x="80" y="458" font-size="24" font-weight="500" fill="#55555c">Software Engineer &amp; Computer Science Graduate</text>
+    <text x="80" y="458" font-size="24" font-weight="500" fill="#55555c">Full-Stack Developer &amp; UI/UX Designer</text>
   </g>
 </svg>`);
 

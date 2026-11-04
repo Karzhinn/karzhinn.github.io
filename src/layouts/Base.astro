@@ -23,13 +23,25 @@ const personSchema = {
   '@context': 'https://schema.org',
   '@type': 'Person',
   name: site.name,
-  jobTitle: site.role,
+  jobTitle: site.headline,
   url: canonical.toString(),
   image: ogImage.toString(),
   email: `mailto:${site.email}`,
+  telephone: site.phone.display,
+  address: { '@type': 'PostalAddress', addressLocality: site.location, addressCountry: 'IQ' },
   alumniOf: { '@type': 'CollegeOrUniversity', name: site.education.school },
   worksFor: { '@type': 'Organization', name: site.currentRole.org },
-  knowsAbout: ['Software engineering', 'Web development', 'UI/UX design', 'Java', 'Spring Boot', 'Flutter'],
+  knowsAbout: [
+    'Full-stack development',
+    'UI/UX design',
+    'Right-to-left interfaces',
+    'Next.js',
+    'React',
+    'Astro',
+    'Flutter',
+    'TypeScript',
+    'Cloudflare',
+  ],
   sameAs: Object.values(site.links),
 };
 ---
@@ -61,7 +73,7 @@ const personSchema = {
     <meta property="og:image" content={ogImage} />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content={`${site.name}, ${site.role}`} />
+    <meta property="og:image:alt" content={`${site.name}, ${site.headline}`} />
     <meta property="profile:first_name" content="Karzhin" />
     <meta property="profile:last_name" content="Kamal" />
     <meta name="twitter:card" content="summary_large_image" />

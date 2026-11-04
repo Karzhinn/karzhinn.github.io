@@ -1,5 +1,5 @@
 ---
-import { experience } from '../data/site';
+import { certifications, education, experience, volunteering } from '../data/site';
 ---
 
 <section class="section experience" id="experience" aria-labelledby="experience-title">
@@ -15,7 +15,7 @@ import { experience } from '../data/site';
       <ol class="timeline-list" role="list">
         {
           experience.map((item, i) => {
-            const open = Boolean(item.current);
+            const open = Boolean(item.expanded);
             return (
               <li class:list={['tl-item', { 'is-current': item.current }]} data-tl-item data-reveal="up">
                 <span class="tl-node" aria-hidden="true" />
@@ -24,41 +24,101 @@ import { experience } from '../data/site';
                   {item.period}
                 </p>
                 <div class="tl-body">
-                  <h3 class="tl-org">{item.org}</h3>
-                  <p class="tl-role">{item.role}</p>
+                  <h3 class="tl-role">{item.role}</h3>
+                  <p class="tl-org">{item.org}</p>
                   <p class="tl-summary">{item.summary}</p>
 
-                  <div class="tl-details" id={`experience-details-${i}`} data-open={String(open)}>
-                    <div class="tl-details-inner">
-                      <ul class="tl-points" role="list">
-                        {item.details.map((detail) => (
-                          <li>{detail}</li>
-                        ))}
-                      </ul>
-                      <ul class="tags" role="list" aria-label="Focus areas">
-                        {item.tags.map((tag) => (
-                          <li class="tag">{tag}</li>
-                        ))}
-                      </ul>
-                    </div>
-                  </div>
+                  {item.details ? (
+                    <>
+                      <div class="tl-details" id={`experience-details-${i}`} data-open={String(open)}>
+                        <div class="tl-details-inner">
+                          <ul class="tl-points" role="list">
+                            {item.details.map((detail) => (
+                              <li>{detail}</li>
+                            ))}
+                          </ul>
+                          <ul class="tags" role="list" aria-label="Focus areas">
+                            {item.tags.map((tag) => (
+                              <li class="tag">{tag}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
 
-                  <button
-                    class="tl-toggle"
-                    type="button"
-                    aria-expanded={open ? 'true' : 'false'}
-                    aria-controls={`experience-details-${i}`}
-                    data-disclosure
-                  >
-                    <span data-disclosure-label>{open ? 'Show less' : 'More details'}</span>
-                    <span class="tl-toggle-icon" aria-hidden="true" />
-                  </button>
+                      <button
+                        class="tl-toggle"
+                        type="button"
+                        aria-expanded={open ? 'true' : 'false'}
+                        aria-controls={`experience-details-${i}`}
+                        data-disclosure
+                      >
+                        <span data-disclosure-label>{open ? 'Show less' : 'More details'}</span>
+                        <span class="tl-toggle-icon" aria-hidden="true" />
+                      </button>
+                    </>
+                  ) : (
+                    <ul class="tags" role="list" aria-label="Focus areas">
+                      {item.tags.map((tag) => (
+                        <li class="tag">{tag}</li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </li>
             );
           })
         }
       </ol>
+    </div>
+
+    {/* ---------- education, certifications, volunteering ---------- */}
+    <div class="credentials">
+      <div class="cred-block cred-education" data-reveal="up">
+        <h3 class="cred-heading">Education</h3>
+        <ul class="cred-list" role="list">
+          {
+            education.map((item) => (
+              <li class="cred-row">
+                <div class="cred-main">
+                  <p class="cred-name">{item.degree}</p>
+                  <p class="cred-detail">{item.school}</p>
+                  {'modules' in item && <p class="cred-note">{item.modules.join(' · ')}</p>}
+                  {'note' in item && <p class="cred-note">{item.note}</p>}
+                </div>
+                <p class="cred-when">{item.period}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="cred-block" data-reveal="up">
+        <h3 class="cred-heading">Certifications</h3>
+        <ul class="cred-list" role="list">
+          {
+            certifications.map((item) => (
+              <li class="cred-row is-compact">
+                <p class="cred-name">{item.name}</p>
+                <p class="cred-detail">{item.detail}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
+
+      <div class="cred-block" data-reveal="up">
+        <h3 class="cred-heading">Volunteering</h3>
+        <ul class="cred-list" role="list">
+          {
+            volunteering.map((item) => (
+              <li class="cred-row is-compact">
+                <p class="cred-name">{item.name}</p>
+                <p class="cred-detail">{item.detail}</p>
+              </li>
+            ))
+          }
+        </ul>
+      </div>
     </div>
   </div>
 </section>
@@ -177,14 +237,15 @@ import { experience } from '../data/site';
     padding-left: clamp(2rem, 4vw, 3.5rem);
   }
 
-  .tl-org {
+  .tl-role {
     font-size: var(--fs-h3);
     font-weight: 620;
     line-height: 1.1;
     letter-spacing: -0.032em;
+    text-wrap: balance;
   }
 
-  .tl-role {
+  .tl-org {
     margin-top: 0.45rem;
     font-size: 1.125rem;
     font-weight: 550;
@@ -306,7 +367,85 @@ import { experience } from '../data/site';
     transform: rotate(0deg);
   }
 
+  /* ---------- education, certifications, volunteering ---------- */
+  .credentials {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: clamp(3rem, 5vw, 4.5rem) clamp(2rem, 5vw, 5rem);
+    margin-top: clamp(5rem, 9vw, 8rem);
+  }
+
+  .cred-education {
+    grid-column: 1 / -1;
+  }
+
+  .cred-heading {
+    padding-bottom: 1.1rem;
+    border-bottom: 1px solid var(--line-2);
+    font-size: clamp(1.35rem, 1.1rem + 0.8vw, 1.8rem);
+    font-weight: 620;
+    letter-spacing: -0.03em;
+  }
+
+  .cred-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 0.4rem 2rem;
+    padding-block: 1.25rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .cred-row.is-compact {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.2rem;
+  }
+
+  .cred-name {
+    font-size: 1.125rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+  }
+
+  .cred-detail {
+    font-size: var(--fs-small);
+    color: var(--text-2);
+  }
+
+  .cred-main .cred-detail {
+    margin-top: 0.2rem;
+  }
+
+  .cred-note {
+    max-width: 64ch;
+    margin-top: 0.65rem;
+    font-size: var(--fs-small);
+    color: var(--text-2);
+    text-wrap: pretty;
+  }
+
+  .cred-when {
+    font-size: var(--fs-small);
+    font-weight: 500;
+    color: var(--text-2);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+  }
+
   @media (max-width: 720px) {
+    .credentials {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cred-row {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .cred-when {
+      order: -1;
+      white-space: normal;
+    }
+
     .timeline {
       --rail-x: 6px;
     }

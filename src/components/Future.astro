@@ -1,5 +1,5 @@
 ---
-const interests = ['Emerging tech', 'New frameworks', 'Interaction design', 'Mobile & web'];
+import { now } from '../data/site';
 ---
 
 <section class="section future" id="now" aria-labelledby="future-title">
@@ -10,12 +10,9 @@ const interests = ['Emerging tech', 'New frameworks', 'Interaction design', 'Mob
         <span class="line-mask"><span data-line>Always learning.</span></span>
         <span class="line-mask"><span class="future-soft" data-line>Always building.</span></span>
       </h2>
-      <p class="lead future-lead" data-reveal="up">
-        I like staying close to what’s next. I try new frameworks, languages and tools early, build small things
-        with them, and keep whatever earns a place in my work.
-      </p>
+      <p class="lead future-lead" data-reveal="up">{now.lead}</p>
       <ul class="interests" role="list" data-reveal="up">
-        {interests.map((interest) => <li class="interest glass">{interest}</li>)}
+        {now.items.map((item) => <li class="interest glass">{item}</li>)}
       </ul>
     </div>
 

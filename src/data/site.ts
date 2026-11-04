@@ -1,28 +1,30 @@
 /**
- * All personal content lives here, so copy can be edited without touching
- * layout or animation code.
+ * All personal content lives here (taken from the CV), so copy can be edited
+ * without touching layout or animation code.
  */
 
 export const site = {
   name: 'Karzhin Kamal',
   firstName: 'Karzhin',
-  role: 'Software Engineer',
-  headline: 'Software Engineer & Computer Science Graduate',
-  statement: 'I turn ideas into software that’s engineered to hold up and designed to feel effortless.',
-  title: 'Karzhin Kamal · Software Engineer',
+  role: 'Full-Stack Developer',
+  roles: 'Full-Stack Developer · UI/UX Designer',
+  headline: 'Full-Stack Developer & UI/UX Designer',
+  statement: 'I design and build web and mobile products end to end, from interface to database and deployment.',
+  title: 'Karzhin Kamal · Full-Stack Developer & UI/UX Designer',
   description:
-    'Karzhin Kamal is a Software Engineer and Computer Science graduate from the University of Kurdistan Hewler. He builds web platforms and mobile apps with a strong focus on design.',
-  currentRole: { title: 'Software Engineer', org: 'Base Agency' },
+    'Karzhin Kamal is a full-stack developer and UI/UX designer in Erbil who designs and builds web and mobile products end to end, most of them in Kurdish, Arabic and English.',
+  location: 'Erbil',
+  currentRole: { title: 'Full-Stack Developer', org: 'Base Agency' },
   education: {
     degree: 'BSc Computer Science',
     school: 'University of Kurdistan Hewler',
     short: 'UKH',
   },
-  email: 'kurdkajo@gmail.com',
-  // TODO: replace the LinkedIn placeholder with your real profile URL before deploying.
+  email: 'karzhin.kamal@ukh.edu.krd',
+  phone: { display: '+964 750 710 0856', href: 'tel:+9647507100856' },
   links: {
     github: 'https://github.com/Karzhinn',
-    linkedin: 'https://www.linkedin.com/in/YOUR-PROFILE',
+    linkedin: 'https://www.linkedin.com/in/karzhin-kamal-423307243/',
   },
 } as const;
 
@@ -32,10 +34,6 @@ export const socials = [
   { label: 'Email', href: `mailto:${site.email}`, external: false },
 ] as const;
 
-if (import.meta.env.PROD && Object.values(site.links).some((href) => href.includes('YOUR-'))) {
-  console.warn('[site] Placeholder social links detected in src/data/site.ts. Update them before deploying.');
-}
-
 export const nav = [
   { label: 'Home', href: '#top' },
   { label: 'About', href: '#about' },
@@ -44,161 +42,348 @@ export const nav = [
   { label: 'Contact', href: '#contact' },
 ] as const;
 
-/** About section: the intro and the three chapters that drive the 3D scene. */
+/** About section: the profile, the headline numbers and the three chapters that drive the 3D scene. */
 export const about = {
   title: 'I build software from the database to the last pixel.',
-  lead: 'I care about the parts of a product people never see, and the parts they touch every day. Here’s the short version.',
+  lead: 'I’m a Computer Science graduate (BSc, UKH), now studying for an MSc, expected 2028.',
+  body: 'I’ve shipped production websites for retailers, a marketplace, a corporate agency and a women’s union, most of them in Kurdish, Arabic and English with full right-to-left support, plus a Flutter app that teaches English to Kurdish speakers. I care about security, speed and admin tools non-technical people can use.',
+  stats: [
+    { value: '10', label: 'Live websites' },
+    { value: '3', label: 'Languages per site, RTL' },
+    { value: '2', label: 'Flutter apps' },
+    { value: '2', label: 'Business systems' },
+  ],
   chapters: [
     {
       key: 'Studied',
       title: 'Computer Science at UKH',
-      body: 'My degree from the University of Kurdistan Hewler gave me the fundamentals I still lean on every day: algorithms, data structures, databases and how larger systems fit together.',
+      body: 'A BSc from the University of Kurdistan Hewler, 2021 to 2025, covering data structures and algorithms, web and mobile application development, and human-computer interaction. I’m now studying for an MSc.',
     },
     {
       key: 'Working',
-      title: 'Software Engineer at Base Agency',
-      body: 'I work mostly on the web, helping design and build a custom CRM platform that makes everyday business work simpler for the people who use it.',
+      title: 'Full-Stack Developer at Base Agency',
+      body: 'Since August 2026 I’ve been developing a business management system with per-department permissions, and building five production websites in Kurdish, Arabic and English.',
     },
     {
       key: 'Building',
-      title: 'Apps of my own',
-      body: 'I also design and build mobile apps. One connects people with therapists. Another, Zman, teaches English to Kurdish speakers through short daily lessons.',
+      title: 'Freelance work and my own apps',
+      body: 'I work solo for small businesses in Erbil, from UI/UX in Figma to back end, hosting and handover. On the side I make Zman, a Flutter app that teaches English to Kurdish speakers.',
     },
   ],
 } as const;
 
 export type Experience = {
-  org: string;
   role: string;
-  /** Leave as a label ("Present", "Internship") or add real dates, e.g. "2023 to 2024". */
+  org: string;
+  /** Free text, e.g. "Since Aug 2026" or "Aug to Oct 2024". */
   period: string;
   current?: boolean;
+  /** Show the details expanded on load. */
+  expanded?: boolean;
   summary: string;
-  details: string[];
+  details?: string[];
   tags: string[];
 };
 
 export const experience: Experience[] = [
   {
+    role: 'Full-Stack Developer',
     org: 'Base Agency',
-    role: 'Software Engineer',
-    period: 'Present',
+    period: 'Since Aug 2026',
     current: true,
-    summary: 'Web development and a custom CRM platform.',
+    expanded: true,
+    summary: 'Multidisciplinary creative, technology and business agency, Erbil.',
     details: [
-      'Building and evolving a custom CRM platform, with most of my work on the web.',
-      'Designing and developing systems that make everyday business workflows faster and clearer.',
-      'Paying attention to the details that make an internal tool pleasant to use every day.',
+      'Developing a business management system with role-based access control and per-department permissions, covering Finance, HR and Commercial Operations.',
+      'Building the system required close, high-level access to its finance side, which gave me hands-on exposure to finance and accounting responsibilities.',
+      'Built five production websites in Next.js, in Kurdish, Arabic and English: baseagy.com, kryari.com, Muhammad Lighting, KRISTIAL and VEEN Boutique, including Supabase one-time-code auth and strict security headers on KRYARI.',
     ],
-    tags: ['Web development', 'CRM', 'System design', 'UX'],
+    tags: ['Next.js', 'Supabase', 'Role-based access', 'Kurdish, Arabic, English'],
   },
   {
+    role: 'Freelance Web & Mobile Developer',
+    org: 'Self-employed',
+    period: 'Since 2025',
+    current: true,
+    summary: 'Design and development for small businesses and organisations in Erbil.',
+    details: [
+      'Work solo across the whole project, from UI/UX in Figma to back end, hosting and handover, keeping running costs near zero.',
+      'Delivered trilingual catalogue sites for Erbil Pergola and Hawzhin Kitchen, a perfume finder for Deluxe Perfume, and NFC/QR digital business cards.',
+      'Built a private office app for Erbil Pergola (quotations, invoices, expenses, profit) on Cloudflare Workers and D1.',
+    ],
+    tags: ['Figma', 'Astro', 'Cloudflare Workers', 'D1'],
+  },
+  {
+    role: 'Full-Stack Intern',
     org: 'Kurdistan Parliament',
-    role: 'Software Engineer Intern',
-    period: 'Internship',
-    summary: 'A Document Management System built with Spring Boot.',
-    details: [
-      'Worked on a Document Management System for organising institutional documents and the workflows around them.',
-      'Built backend features with Java and Spring Boot.',
-      'Learned how software works inside a real institution, where permissions, process and records have to be right.',
-    ],
-    tags: ['Java', 'Spring Boot', 'Backend'],
-  },
-  {
-    org: 'Kurdistan Women’s Union',
-    role: 'Freelance Web Developer',
-    period: 'Freelance',
-    summary: 'Designed and built the website for their e-Library.',
-    details: [
-      'Designed and developed the website for the Union’s e-Library system, end to end.',
-      'Focused on an accessible, clear browsing experience that works for every visitor.',
-      'Balanced a polished visual identity with fast, dependable pages.',
-    ],
-    tags: ['Web design', 'Front-end', 'Accessibility'],
+    period: 'Aug to Oct 2024',
+    summary:
+      'Worked in a team of interns to build an internal Document Management System with Java Spring Boot and PostgreSQL.',
+    tags: ['Java', 'Spring Boot', 'PostgreSQL'],
   },
 ];
 
+export const education = [
+  {
+    degree: 'MSc Computer Science',
+    school: 'University of Kurdistan Hewler',
+    period: 'In progress · expected 2028',
+  },
+  {
+    degree: 'BSc Computer Science',
+    school: 'University of Kurdistan Hewler',
+    period: '2021 to 2025',
+    modules: ['Data Structures and Algorithms', 'Web and Mobile Application Development', 'Human-Computer Interaction'],
+    note: 'Graduation project: Mental Health Services and Support, a Flutter and Firebase app with anonymous user and therapist chat, session scheduling and mood tracking.',
+  },
+] as const;
+
+export const certifications = [
+  { name: 'Claude Code in Action', detail: 'Anthropic' },
+  { name: 'Flutter & Dart: The Complete Guide', detail: 'In progress' },
+] as const;
+
+export const volunteering = [
+  { name: 'Graphic Designer, TEDxNishtiman', detail: 'Oct 2022 to Mar 2023' },
+  { name: 'Digital Content Creation', detail: 'Kurdistan Food Bank' },
+] as const;
+
+export type ProjectLink = { href: string; label: string };
+
 export type Project = {
-  id: 'zman' | 'mind' | 'library';
-  index: string;
-  kind: 'Mobile app' | 'Website';
-  /** Short label shown on the visual. Omit for no label. */
-  label?: string;
+  id: string;
   title: string;
-  tagline: string;
-  description: string;
-  meta: { label: string; value: string }[];
-  highlights?: string[];
-  link: { href: string; label: string };
+  /** The name in its own script, shown after the title. */
+  nativeTitle?: { text: string; lang: string };
+  /** feature: full-width showcase · row: showcase beside the text · more: compact entry. */
+  layout: 'feature' | 'row' | 'more';
+  /** Shown under the title when the project is public. */
+  domain?: string;
+  /** Short facts joined with "·": type, languages, context. */
+  facts: string[];
+  /** One or more paragraphs. */
+  description: string[];
+  details?: string[];
+  stack: string[];
+  status?: string;
+  links: ProjectLink[];
+  /** Brand colour used to tint the showcase background. */
+  tint?: string;
 };
+
+const KAE = 'Kurdish, Arabic, English';
 
 export const projects: Project[] = [
   {
-    id: 'zman',
-    index: '01',
-    kind: 'Mobile app',
-    title: 'Zman',
-    tagline: 'English lessons in your own language.',
-    description:
-      'A free, game-like app that teaches English to Sorani Kurdish speakers through short daily lessons, with every explanation written in Kurdish.',
-    meta: [
-      { label: 'Role', value: 'Design & development' },
-      { label: 'Platform', value: 'Android & iOS' },
-      { label: 'Status', value: 'Launching soon on Google Play and the App Store' },
+    id: 'kryari',
+    title: 'KRYARI',
+    layout: 'feature',
+    domain: 'kryari.com',
+    facts: ['Marketplace', KAE, 'Base Agency'],
+    description: [
+      'A marketplace for new and used goods across Kurdistan and Iraq, with categories, city filters, seller stores, offers and delivery handled by KRYARI. Sellers’ phone numbers are never published. Sign-in by one-time code, bot protection and a strict content security policy.',
     ],
-    highlights: [
-      '100 units, 310 lessons and 1,310 exercises',
-      'Speaking practice with speech recognition',
-      'Works offline, with streaks, levels and weekly leaderboards',
-    ],
-    link: { href: 'https://karzhinn.github.io/zman-site/index.html', label: 'Visit the Zman website' },
+    stack: ['Next.js', 'React', 'SSR', 'Supabase', 'OTP auth', 'Turnstile', 'i18n middleware', 'Cloudflare'],
+    links: [{ href: 'https://kryari.com/', label: 'Visit kryari.com' }],
+    tint: '#f2c21b',
   },
   {
-    id: 'mind',
-    index: '02',
-    kind: 'Mobile app',
-    label: 'Graduation project',
-    title: 'Mental Health Services and Support',
-    tagline: 'Finding support, made simpler.',
-    description:
-      'A mobile app that connects people with verified therapists. Users can find a therapist, book sessions and talk through encrypted chat, while therapists manage their availability and requests.',
-    meta: [
-      { label: 'Role', value: 'Design & development' },
-      { label: 'Platform', value: 'Mobile, in Kurdish and English' },
-      { label: 'Built with', value: 'Flutter · Dart · Firebase' },
+    id: 'zman',
+    title: 'Zman',
+    nativeTitle: { text: 'زمان', lang: 'ckb' },
+    layout: 'feature',
+    domain: 'karzhinn.github.io/zman-site',
+    facts: ['Mobile app and website', 'Side project, design and development'],
+    status: 'Out now on the App Store. Android is coming soon.',
+    description: [
+      'A free, game-like app that teaches English to Sorani Kurdish speakers: 100 chapters, 310 lessons and 1,310 exercises that work offline. Speaking practice uses on-device speech recognition and text to speech. More language courses are planned.',
     ],
-    highlights: [
-      'Therapist verification, availability and booking requests',
-      'Encrypted chat between users and therapists',
-      'Weekly mood tracking and a personal journal',
+    details: [
+      'Riverpod state, go_router navigation and Hive storage behind repository interfaces.',
+      'Firebase anonymous auth, Firestore leaderboards and progress backup, push announcements with FCM.',
+      'AdMob rewarded ads, Sentry crash reporting. iOS-style interface designed in Figma.',
     ],
-    link: { href: 'https://github.com/Karzhinn/fyp', label: 'View the code on GitHub' },
+    stack: ['Flutter', 'Dart', 'Riverpod', 'Hive', 'Firebase', 'FCM', 'AdMob', 'Sentry', 'Site: HTML, CSS, JS on GitHub Pages'],
+    links: [
+      { href: 'https://apps.apple.com/iq/app/zman-%D8%B2%D9%85%D8%A7%D9%86/id6793901317', label: 'Get it on the App Store' },
+      { href: 'https://karzhinn.github.io/zman-site/', label: 'Visit the Zman website' },
+    ],
+  },
+  {
+    id: 'baseagy',
+    title: 'Base Agency',
+    layout: 'row',
+    domain: 'baseagy.com',
+    facts: ['Corporate platform', KAE, 'Base Agency'],
+    description: [
+      'The corporate site of a multidisciplinary agency: an entry screen, ten divisions shown as one connected ecosystem, services, partners, industries, insights and a proposal request flow.',
+    ],
+    stack: ['Next.js', 'React', 'Google Analytics', 'Cloudflare'],
+    links: [{ href: 'https://baseagy.com/', label: 'Visit baseagy.com' }],
+    tint: '#1f3f99',
+  },
+  {
+    id: 'muhammad',
+    title: 'Muhammad Lighting',
+    layout: 'row',
+    domain: 'muhammadlighting.com',
+    facts: ['Product catalogue', KAE, 'Base Agency'],
+    description: [
+      'Catalogue for a lighting retailer with two showrooms in Erbil. Visitors build a selection board of fixtures and send it as one WhatsApp inquiry. Exported as static files, with browser language detection and a prebuilt search index.',
+    ],
+    stack: ['Next.js static export', 'GSAP ScrollTrigger', 'Lenis', 'Search index', 'Cloudflare'],
+    links: [{ href: 'https://muhammadlighting.com/', label: 'Visit muhammadlighting.com' }],
+    tint: '#c99a3a',
+  },
+  {
+    id: 'veen',
+    title: 'VEEN Boutique',
+    layout: 'row',
+    domain: 'veenboutique.com',
+    facts: ['E-commerce', KAE, 'Base Agency'],
+    description: [
+      'Online store for a women’s boutique in Erbil selling abayas, kaftans and jalabiyas: collections, search, wishlist, account, order tracking, cash on delivery across Iraq and WhatsApp ordering.',
+    ],
+    stack: ['Next.js', 'React', 'Tailwind CSS', 'Search API', 'Cloudflare'],
+    links: [{ href: 'https://veenboutique.com/', label: 'Visit veenboutique.com' }],
+    tint: '#9a7a5f',
+  },
+  {
+    id: 'kristial',
+    title: 'KRISTIAL',
+    layout: 'row',
+    domain: 'kristial.com',
+    facts: ['E-commerce', 'Cookware brand', 'Base Agency'],
+    description: [
+      'Store for cast iron, forged steel and Damascus cookware. A scroll-driven “anatomy” section takes a pan apart layer by layer. Shopping bag, USD and IQD pricing, cash on delivery.',
+    ],
+    stack: ['Next.js', 'GSAP ScrollTrigger', 'Lenis', 'Zustand', 'Tailwind CSS', 'Cloudflare'],
+    links: [{ href: 'https://kristial.com/', label: 'Visit kristial.com' }],
+    tint: '#d9976b',
   },
   {
     id: 'library',
-    index: '03',
-    kind: 'Website',
-    label: 'Live website',
-    title: 'e-Library',
-    tagline: 'A digital library for the Kurdistan Women’s Union.',
-    description:
-      'The online library of the Union’s Zin Cultural Center. Visitors can read books and PDFs or listen to audiobooks in Kurdish, from any device.',
-    meta: [
-      { label: 'Role', value: 'Freelance design & development' },
-      { label: 'Client', value: 'Kurdistan Women’s Union' },
-      { label: 'Platform', value: 'Responsive website, Kurdish (right to left)' },
+    title: 'Kurdistan Women’s Union e-library',
+    layout: 'row',
+    domain: 'partukyak.org',
+    facts: ['Digital library', 'Sorani Kurdish, RTL', 'Jun to Aug 2026'],
+    description: [
+      'A library of authors, printed books, PDFs and audio books with chapters. Staff with no technical background edit everything in a Kurdish-labelled CMS that signs in with a single key. Hosting costs nothing beyond the domain.',
     ],
-    highlights: ['500+ printed books, 120+ audiobooks and 80+ PDFs', 'Reading and listening on any device'],
-    link: { href: 'https://partukyak.org/', label: 'Visit partukyak.org' },
+    stack: ['HTML, CSS, JS', 'Sveltia CMS', 'GitHub backend', 'Cloudflare Pages', 'Workers (OAuth)', 'Node build step'],
+    links: [{ href: 'https://partukyak.org/', label: 'Visit partukyak.org' }],
+    tint: '#a35fd8',
+  },
+  {
+    id: 'pergola',
+    title: 'Erbil Pergola',
+    layout: 'row',
+    domain: 'erbil-pergola.pages.dev',
+    facts: ['Catalogue site and office app', KAE],
+    description: [
+      'A trilingual digital catalogue for a pergola and roofing installer. Six systems with specs, diagrams and over 200 named parts, extracted by script from the supplier’s PDF catalogues, plus a filterable gallery of photos and videos.',
+      'Private office app for the same client: deals, quotations, invoices, payments, expenses and monthly profit, in IQD and USD, phone first and Kurdish by default. Printable A4 documents.',
+    ],
+    details: [
+      'Wrote a Pages Function that serves video with HTTP range requests so iPhones can play and seek.',
+      'One Worker with a Hono API and React SPA on Cloudflare D1, behind Zero Trust Access with JWT checks.',
+    ],
+    stack: ['Astro', 'TypeScript', 'Cloudflare Pages Functions', 'Hono', 'React', 'Cloudflare D1', 'Zero Trust Access', 'Node scripts'],
+    links: [{ href: 'https://erbil-pergola.pages.dev/', label: 'Visit the catalogue' }],
+    tint: '#2f7a55',
+  },
+  {
+    id: 'hawzhin',
+    title: 'Hawzhin Kitchen',
+    layout: 'more',
+    domain: 'hawzhin-kitchen.pages.dev',
+    facts: ['Digital catalogue', 'Kurdish, English'],
+    description: [
+      'A design catalogue for a kitchen and furniture workshop: kitchens, counters, bedrooms, TV units and offices. Customers pick a design and send it on WhatsApp. Opened from an NFC card and QR codes.',
+    ],
+    stack: ['Astro', 'TypeScript', 'Sharp image pipeline', 'Font subsetting', 'Cloudflare Pages'],
+    links: [{ href: 'https://hawzhin-kitchen.pages.dev/', label: 'Visit the catalogue' }],
+  },
+  {
+    id: 'deluxe',
+    title: 'Deluxe Perfume',
+    layout: 'more',
+    domain: 'deluxe-perfume.pages.dev',
+    facts: ['Perfume finder'],
+    description: [
+      'A perfume finder for a retailer delivering across Iraq and Kurdistan. Search a large catalogue and see each perfume’s notes, accords and character. No framework: a small JavaScript app over a prebuilt JSON index, plus the founder’s digital card with a vCard.',
+    ],
+    stack: ['Vanilla JavaScript', 'JSON data index', 'vCard', 'Cloudflare Pages'],
+    links: [{ href: 'https://deluxe-perfume.pages.dev/', label: 'Visit the finder' }],
+  },
+  {
+    id: 'mind',
+    title: 'Mental Health Services and Support',
+    layout: 'more',
+    facts: ['Graduation project', 'Nov 2024 to Jul 2025'],
+    description: [
+      'A mobile platform where users talk to therapists anonymously, with real-time chat, session scheduling and mood tracking.',
+    ],
+    stack: ['Flutter', 'Dart', 'Firebase', 'Real-time chat'],
+    links: [{ href: 'https://github.com/Karzhinn/fyp', label: 'View the code' }],
+  },
+  {
+    id: 'moovie',
+    title: 'Moovie',
+    layout: 'more',
+    facts: ['University project'],
+    description: [
+      'A movie rating and watchlist web app on the TMDB API with full create, read, update and delete operations.',
+    ],
+    stack: ['TMDB API', 'CRUD'],
+    links: [],
   },
 ];
 
-export const stack = [
-  { group: 'Languages', items: ['Java', 'Dart', 'Python', 'JavaScript'] },
-  { group: 'Frameworks & Development', items: ['Spring Boot', 'Flutter', 'Web Development'] },
-  { group: 'Databases & Backend', items: ['PostgreSQL', 'Firebase'] },
-  { group: 'Tools', items: ['Git', 'GitHub', 'Figma', 'VS Code', 'Android Studio'] },
+export const skills = [
+  { group: 'Languages', items: ['JavaScript', 'TypeScript', 'Dart', 'Java', 'Python', 'SQL', 'PHP', 'C', 'HTML', 'CSS'] },
+  { group: 'Front end', items: ['Next.js', 'React', 'Astro', 'Tailwind CSS', 'GSAP', 'Flutter'] },
+  {
+    group: 'Back end & data',
+    items: ['Node.js', 'Hono', 'Spring Boot', 'Django', 'PostgreSQL', 'Supabase', 'Firebase', 'Cloudflare D1', 'Directus'],
+  },
+  {
+    group: 'Cloud',
+    items: ['Cloudflare Pages', 'Workers', 'D1', 'Access', 'Turnstile', 'GitHub Pages', 'Git and GitHub'],
+  },
+  { group: 'Design', items: ['Figma', 'Adobe Creative Suite', 'UI/UX', 'Right-to-left (RTL) interfaces'] },
+  { group: 'IT', items: ['Linux (Ubuntu)', 'Active Directory', 'Virtual machines', 'Technical support'] },
+  { group: 'Office', items: ['Microsoft Word', 'Excel', 'PowerPoint', 'Outlook'] },
+  { group: 'AI tooling', items: ['Claude Code', 'Agent-based development workflows'] },
 ] as const;
+
+export const spokenLanguages = [
+  { name: 'Kurdish', level: 'Native' },
+  { name: 'English', level: 'Fluent' },
+  { name: 'Arabic', level: 'Intermediate' },
+] as const;
+
+/** The big outlined words that drift across the Stack section. */
+export const driftWords = [
+  'Next.js',
+  'React',
+  'Astro',
+  'Flutter',
+  'TypeScript',
+  'Dart',
+  'Node.js',
+  'Hono',
+  'Supabase',
+  'PostgreSQL',
+  'Cloudflare',
+  'Figma',
+];
+
+/** Now section: what I’m learning and building at the moment. */
+export const now = {
+  lead: 'I’m studying for an MSc in Computer Science, working through Flutter & Dart: The Complete Guide, and building with Claude Code and agent-based workflows. Zman is getting more language courses next.',
+  items: ['MSc Computer Science', 'Flutter & Dart', 'Claude Code', 'More Zman courses'],
+} as const;
 
 export const principles = [
   { title: 'UI / UX', body: 'Clear paths, fewer decisions, no dead ends.' },
