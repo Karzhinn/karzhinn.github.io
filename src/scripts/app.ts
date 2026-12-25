@@ -3,23 +3,7 @@ import { initDisclosures } from './disclosure';
 import { startFluidCursor } from './fluid';
 import { initMotion } from './motion';
 import { initNav } from './nav';
-import { currentTheme, toggleTheme, watchSystemTheme } from './theme';
-
-function initThemeToggle() {
-  const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
-  if (!button) return;
-
-  const sync = () =>
-    button.setAttribute('aria-label', currentTheme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
-  sync();
-
-  button.addEventListener('click', () => {
-    const rect = button.getBoundingClientRect();
-    toggleTheme({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
-  });
-  window.addEventListener('themechange', sync);
-  watchSystemTheme();
-}
+import { initThemeToggle } from './theme';
 
 function initFluid() {
   const canvas = document.querySelector<HTMLCanvasElement>('[data-fluid]');

@@ -1,0 +1,294 @@
+---
+import Lab from '../../layouts/Lab.astro';
+
+const code = `from sklearn.cluster import KMeans
+from sklearn.datasets import make_blobs
+
+X, _ = make_blobs(n_samples=300, centers=3, random_state=42)
+
+model = KMeans(n_clusters=3, n_init=10, random_state=42)
+labels = model.fit_predict(X)
+
+print(model.cluster_centers_)
+print(model.inertia_)        # within-cluster sum of squares`;
+---
+
+<Lab slug="k-means">
+  <div class="demo">
+    <canvas id="plane" role="img" aria-label="Points being grouped around moving cluster centres"></canvas>
+    <div class="controls">
+      <button type="button" id="play" class="is-primary">Play</button>
+      <button type="button" id="step">Step</button>
+      <button type="button" id="restart">New starting centres</button>
+      <label>Data
+        <select id="data">
+          <option value="blobs">Three blobs</option>
+          <option value="rings">Two rings</option>
+          <option value="even">Spread evenly</option>
+        </select>
+      </label>
+      <label>K <input type="range" id="k" min="2" max="6" step="1" value="3" /> <output id="k-value">3</output></label>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </div>
+
+  <div class="lab-prose">
+    <p>Tap the chart to add your own points.</p>
+    <h2>The idea</h2>
+    <p>Here nobody says which group a point belongs to. K-means finds <strong>K</strong> groups by itself, using only distance.</p>
+    <ol>
+      <li>Place K centres.</li>
+      <li><strong>Assign</strong> every point to its closest centre.</li>
+      <li><strong>Move</strong> each centre to the average of its points.</li>
+      <li>Repeat the last two steps until nothing changes.</li>
+    </ol>
+    <h2>Choosing K</h2>
+    <p>The <strong>within-cluster sum of squares</strong> adds up the squared distance from each point to its centre. It keeps falling as K grows, so look for the bend where extra clusters stop helping much.</p>
+  </div>
+
+  <div class="demo">
+    <canvas id="elbow" class="is-short" role="img" aria-label="Elbow chart of within-cluster sum of squares for K from 1 to 8"></canvas>
+  </div>
+
+  <div class="lab-prose">
+    <h2>Try this</h2>
+    <ul>
+      <li>Press New starting centres and then Play, several times. Now and then two centres start in the same blob and the grouping ends up wrong.</li>
+      <li>This is why libraries spread the first centres apart (k-means++) and run several starts.</li>
+      <li>Choose Two rings. K-means cannot follow one ring inside another, because it only knows distance to a centre.</li>
+    </ul>
+    <h2>In Python</h2>
+    <pre><code>{code}</code></pre>
+  </div>
+</Lab>
+
+<script>
+  import { assign, bestWcss, cloud, recentre, rng, seedCentroids, wcss, type Point, type XY } from '../../scripts/lab/algorithms';
+  import { $, animator, color, createPlayer, createPlot, easeInOut, easeOut, hero, lerp, marker, pointer, series, spring } from '../../scripts/lab/plot';
+
+  const k = $<HTMLInputElement>('#k');
+  const data = $<HTMLSelectElement>('#data');
+  const canvas = $<HTMLCanvasElement>('#plane');
+  const random = rng(11);
+  let points: Point[] = [];
+  let centroids: XY[] = [];
+  let labels: number[] | null = null;
+  let next: 'assign' | 'move' = 'assign';
+  let done = false;
+  let rounds = 0;
+  let elbow: number[] = [];
+
+  /* What is on screen while an animation runs. */
+  let shown: XY[] = [];
+  let previous: number[] | null = null;
+  let tint = 1;
+  let links = 0;
+  let appear = 1;
+  let scatter = 1;
+  let trails: [XY, XY][] = [];
+  let line = 1;
+  const animate = animator();
+  const draws = animator();
+
+  function makeData(kind: string): Point[] {
+    const r = rng(5);
+    if (kind === 'blobs') {
+      return [...cloud(r, 3, 6.3, 0.75, 45, 0), ...cloud(r, 8.8, 6.2, 0.75, 45, 0), ...cloud(r, 6, 2.3, 0.75, 45, 0)];
+    }
+    if (kind === 'rings') {
+      return Array.from({ length: 180 }, (_, i) => {
+        const angle = r() * Math.PI * 2;
+        const radius = (i < 60 ? 1.1 : 3.6) + r() * 0.3;
+        return { x: 6 + Math.cos(angle) * radius, y: 4.5 + Math.sin(angle) * radius, label: 0 };
+      });
+    }
+    return Array.from({ length: 160 }, () => ({ x: 0.5 + r() * 11, y: 0.5 + r() * 8, label: 0 }));
+  }
+
+  const plot = createPlot(canvas, { x: [0, 12], y: [0, 9] }, draw);
+  const chart = createPlot($<HTMLCanvasElement>('#elbow'), { x: [0.6, 8.4], y: [-0.12, 1.12] }, drawElbow);
+
+  function draw() {
+    const { context: c, sx, sy } = plot;
+
+    if (labels && links > 0) {
+      c.lineWidth = 1;
+      c.globalAlpha = 0.28 * links;
+      points.forEach((p, i) => {
+        const centre = shown[labels![i]];
+        c.strokeStyle = series(labels![i]);
+        c.beginPath();
+        c.moveTo(sx(p.x), sy(p.y));
+        c.lineTo(sx(centre.x), sy(centre.y));
+        c.stroke();
+      });
+      c.globalAlpha = 1;
+    }
+
+    points.forEach((p, i) => {
+      /* Points arrive in a quick wave when new data is loaded. */
+      const size = 4 * spring(Math.min(1, Math.max(0, scatter * 2 - i / points.length)));
+      const paint = (group: number | undefined, alpha: number) => {
+        c.globalAlpha = alpha;
+        c.fillStyle = group === undefined ? color('--text-3') : series(group);
+        marker(c, group ?? 0, sx(p.x), sy(p.y), size);
+      };
+      if (tint < 1) paint(previous?.[i], 1 - tint);
+      paint(labels?.[i], tint < 1 ? tint : 1);
+    });
+    c.globalAlpha = 1;
+
+    c.setLineDash([4, 5]);
+    c.lineWidth = 2;
+    trails.forEach(([from], i) => {
+      c.strokeStyle = series(i);
+      c.beginPath();
+      c.moveTo(sx(from.x), sy(from.y));
+      c.lineTo(sx(shown[i].x), sy(shown[i].y));
+      c.stroke();
+    });
+    c.setLineDash([]);
+
+    shown.forEach((centre, i) => hero(c, i, sx(centre.x), sy(centre.y), series(i), 8 * spring(appear)));
+  }
+
+  function drawElbow() {
+    const { context: c, sx, sy } = chart;
+    const max = elbow[0] || 1;
+    const chosen = Number(k.value);
+    const upto = line * (elbow.length - 1);
+    c.strokeStyle = color('--text-2');
+    c.lineWidth = 2.5;
+    c.lineJoin = 'round';
+    c.beginPath();
+    elbow.forEach((v, i) => {
+      if (i <= upto) c.lineTo(sx(i + 1), sy(v / max));
+      else if (i - 1 < upto) c.lineTo(sx(upto + 1), sy(lerp(elbow[i - 1], v, upto - (i - 1)) / max));
+    });
+    c.stroke();
+    c.textAlign = 'center';
+    elbow.forEach((v, i) => {
+      c.fillStyle = color('--text-3');
+      c.fillText(`K=${i + 1}`, sx(i + 1), sy(-0.1));
+      if (i > upto) return;
+      if (i + 1 === chosen) hero(c, 0, sx(i + 1), sy(v / max), series(1), 5);
+      else {
+        c.fillStyle = color('--text-2');
+        marker(c, 0, sx(i + 1), sy(v / max), 4);
+      }
+    });
+    c.textAlign = 'right';
+    c.fillStyle = color('--text-3');
+    c.fillText('sum of squares', chart.width - 12, 18);
+  }
+
+  function report() {
+    const state = done
+      ? 'Nothing changed, so the clusters are final.'
+      : next === 'assign'
+        ? 'Next: give every point to its closest centre.'
+        : 'Next: move each centre to the average of its points.';
+    const score = labels ? ` · sum of squares <strong>${wcss(points, labels, centroids).toFixed(1)}</strong>` : '';
+    $('#readout').innerHTML = `Round <strong>${rounds}</strong>${score}<br>${state}`;
+  }
+
+  async function step() {
+    if (done) return false;
+    if (next === 'assign') {
+      const fresh = assign(points, centroids);
+      done = labels !== null && fresh.every((label, i) => label === labels![i]);
+      previous = labels;
+      labels = fresh;
+      if (!done) {
+        next = 'move';
+        rounds++;
+      }
+      shown = centroids;
+      trails = [];
+      report();
+      const finished = done;
+      await animate(550, (t) => {
+        tint = easeInOut(t);
+        links = finished ? 1 - t : easeOut(t);
+        appear = 1;
+        scatter = 1;
+        plot.redraw();
+      });
+    } else {
+      const from = centroids;
+      const to = recentre(points, labels!, centroids);
+      centroids = to;
+      next = 'assign';
+      trails = from.map((c, i) => [c, to[i]]);
+      report();
+      await animate(700, (t) => {
+        const e = easeInOut(t);
+        shown = from.map((c, i) => ({ x: lerp(c.x, to[i].x, e), y: lerp(c.y, to[i].y, e) }));
+        tint = 1;
+        links = 1;
+        plot.redraw();
+      });
+    }
+    return !done;
+  }
+
+  const player = createPlayer($<HTMLButtonElement>('#play'), step, 180);
+
+  /* `spread` uses k-means++ starts. Without it the centres are any K points, which can go wrong. */
+  function restart(spread = true, wave = false) {
+    player.stop();
+    centroids = spread
+      ? seedCentroids(points, Number(k.value), random)
+      : Array.from({ length: Number(k.value) }, () => ({ ...points[Math.floor(random() * points.length)] }));
+    shown = centroids;
+    labels = previous = null;
+    next = 'assign';
+    done = false;
+    rounds = 0;
+    trails = [];
+    links = 0;
+    tint = 1;
+    animate(wave ? 800 : 420, (t) => {
+      scatter = wave ? t : 1;
+      appear = wave ? Math.max(0, t * 2 - 1) : t;
+      plot.redraw();
+    });
+    chart.redraw();
+    report();
+  }
+
+  function measure() {
+    const r = rng(3);
+    elbow = Array.from({ length: 8 }, (_, i) => bestWcss(points, i + 1, r));
+  }
+
+  function load() {
+    points = makeData(data.value);
+    measure();
+    restart(true, true);
+    draws(900, (t) => {
+      line = easeInOut(t);
+      chart.redraw();
+    });
+  }
+
+  $('#step').addEventListener('click', () => {
+    player.stop();
+    step();
+  });
+  $('#restart').addEventListener('click', () => restart(false));
+  k.addEventListener('input', () => {
+    $('#k-value').textContent = k.value;
+    restart();
+  });
+  data.addEventListener('change', load);
+  pointer(canvas, plot, {
+    tap: (at) => {
+      points.push({ ...at, label: 0 });
+      measure();
+      restart();
+    },
+  });
+
+  load();
+</script>

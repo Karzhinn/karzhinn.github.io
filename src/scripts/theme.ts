@@ -63,6 +63,22 @@ export function toggleTheme(origin?: { x: number; y: number }) {
     });
 }
 
+export function initThemeToggle() {
+  const button = document.querySelector<HTMLButtonElement>('[data-theme-toggle]');
+  if (!button) return;
+
+  const sync = () =>
+    button.setAttribute('aria-label', currentTheme() === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+  sync();
+
+  button.addEventListener('click', () => {
+    const rect = button.getBoundingClientRect();
+    toggleTheme({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+  });
+  window.addEventListener('themechange', sync);
+  watchSystemTheme();
+}
+
 /** Follow the OS setting until the visitor makes an explicit choice. */
 export function watchSystemTheme() {
   const query = window.matchMedia('(prefers-color-scheme: dark)');

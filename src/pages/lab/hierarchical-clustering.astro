@@ -1,0 +1,209 @@
+---
+import Lab from '../../layouts/Lab.astro';
+
+const code = `from scipy.cluster.hierarchy import dendrogram, linkage
+from sklearn.cluster import AgglomerativeClustering
+import matplotlib.pyplot as plt
+
+tree = linkage(X, method="ward")     # also "single", "complete", "average"
+dendrogram(tree)
+plt.show()
+
+labels = AgglomerativeClustering(n_clusters=3, linkage="ward").fit_predict(X)`;
+---
+
+<Lab slug="hierarchical-clustering">
+  <div class="demo">
+    <div class="pair">
+      <canvas id="plane" role="img" aria-label="Points coloured by the group they belong to"></canvas>
+      <canvas id="tree" role="img" aria-label="A dendrogram with a horizontal line showing where it is cut"></canvas>
+    </div>
+    <div class="controls">
+      <button type="button" id="play" class="is-primary">Merge</button>
+      <label>Linkage
+        <select id="linkage">
+          <option value="ward">Ward</option>
+          <option value="single">Single</option>
+          <option value="complete">Complete</option>
+          <option value="average">Average</option>
+        </select>
+      </label>
+      <label>Groups <input type="range" id="groups" min="1" max="10" step="1" value="3" /> <output id="groups-value">3</output></label>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </div>
+
+  <div class="lab-prose">
+    <p>Tap the tree to move the cut, or use the slider.</p>
+    <h2>The idea</h2>
+    <p>Start with every point as its own group. Find the two closest groups and merge them. Repeat until one group is left. The record of those merges is a tree called a <strong>dendrogram</strong>: the height of a join is how far apart the two groups were when they merged.</p>
+    <p>You decide how many groups to keep afterwards by <strong>cutting</strong> the tree with a horizontal line. A cut across a tall stretch with no joins gives the most natural groups.</p>
+    <h2>Linkage: what does "closest" mean for two groups?</h2>
+    <ul>
+      <li><strong>Single:</strong> the closest pair of points. It can chain groups together into long strings.</li>
+      <li><strong>Complete:</strong> the farthest pair of points. It favours compact groups.</li>
+      <li><strong>Average:</strong> the mean of all pairwise distances, a compromise between the two.</li>
+      <li><strong>Ward:</strong> the merge that adds the least squared error inside groups. It tends to give balanced groups.</li>
+    </ul>
+    <h2>Try this</h2>
+    <ul>
+      <li>Press Merge and watch the groups combine from the bottom of the tree upward.</li>
+      <li>Compare Single with Ward on the same points at 3 groups. Ward splits them 11, 8, 8, while Single makes one group of 16 and two small ones.</li>
+      <li>Cut the tree at 2, 3 and 4 groups and see which cut sits across the largest gap.</li>
+    </ul>
+    <h2>In Python</h2>
+    <pre><code>{code}</code></pre>
+  </div>
+</Lab>
+
+<script>
+  import { cloud, rng } from '../../scripts/lab/algorithms';
+  import { agglomerate, cut, leafOrder, type Linkage } from '../../scripts/lab/more';
+  import { $, animator, color, createPlayer, createPlot, easeInOut, lerp, marker, pointer, series, write } from '../../scripts/lab/plot';
+
+  const linkage = $<HTMLSelectElement>('#linkage');
+  const groups = $<HTMLInputElement>('#groups');
+  const animate = animator();
+
+  const r = rng(12);
+  const points = [
+    ...cloud(r, 2.8, 6.3, 0.7, 8, 0),
+    ...cloud(r, 8.8, 6.6, 0.7, 8, 0),
+    ...cloud(r, 5.6, 2.2, 0.7, 8, 0),
+    ...cloud(r, 10, 2.4, 0.5, 3, 0),
+  ];
+  const n = points.length;
+  let merges = agglomerate(points, 'ward');
+  let order = leafOrder(merges, n);
+  let labels = cut(merges, n, 3);
+  /* The cut height is eased so the line slides instead of jumping. */
+  let line = 0;
+
+  const plane = createPlot($<HTMLCanvasElement>('#plane'), { x: [0, 12], y: [0, 9] }, drawPlane);
+  const tree = createPlot($<HTMLCanvasElement>('#tree'), { x: [-0.5, n - 0.5], y: [0, 1] }, drawTree);
+
+  const top = () => merges[merges.length - 1].height * 1.05;
+  /* A cut that leaves k groups sits between merge n-k-1 and n-k. */
+  const heightFor = (k: number) => {
+    if (k >= n) return 0;
+    const below = merges[n - k - 1].height;
+    const above = k > 1 ? merges[n - k].height : top();
+    return (below + above) / 2;
+  };
+
+  function drawPlane() {
+    const { context: g, sx, sy } = plane;
+    points.forEach((p, i) => {
+      g.fillStyle = series(labels[i] % 6);
+      marker(g, labels[i] % 6, sx(p.x), sy(p.y), 5);
+    });
+  }
+
+  function drawTree() {
+    const { context: g, sx, sy } = tree;
+    const pos = new Map<number, { x: number; y: number }>();
+    order.forEach((id, i) => pos.set(id, { x: i, y: 0 }));
+    const scale = (h: number) => sy(h / top());
+    const cutHeight = line;
+
+    merges.forEach((m, i) => {
+      const a = pos.get(m.a)!;
+      const b = pos.get(m.b)!;
+      const x = (a.x + b.x) / 2;
+      pos.set(n + i, { x, y: m.height });
+      const below = m.height <= cutHeight;
+      const group = labels[order[Math.round(a.x)] ?? 0];
+      g.strokeStyle = below ? series(group % 6) : color('--text-3');
+      g.lineWidth = below ? 2.25 : 1.5;
+      g.beginPath();
+      g.moveTo(sx(a.x), scale(a.y));
+      g.lineTo(sx(a.x), scale(m.height));
+      g.lineTo(sx(b.x), scale(m.height));
+      g.lineTo(sx(b.x), scale(b.y));
+      g.stroke();
+    });
+
+    g.setLineDash([6, 5]);
+    g.strokeStyle = color('--text');
+    g.lineWidth = 1.75;
+    g.beginPath();
+    g.moveTo(sx(-0.5), scale(cutHeight));
+    g.lineTo(sx(n - 0.5), scale(cutHeight));
+    g.stroke();
+    g.setLineDash([]);
+
+    order.forEach((id, i) => {
+      g.fillStyle = series(labels[id] % 6);
+      marker(g, labels[id] % 6, sx(i), sy(0) + 2, 3.2);
+    });
+    g.fillStyle = color('--text-3');
+    g.fillText('merge distance', 10, 16);
+  }
+
+  function report() {
+    const k = Number(groups.value);
+    const sizes = [...new Set(labels)].map((l) => labels.filter((v) => v === l).length).sort((a, b) => b - a);
+    $('#groups-value').textContent = String(k);
+    write(
+      $('#readout'),
+      `Cut into <strong>${k}</strong> group${k === 1 ? '' : 's'} · group sizes <strong>${sizes.join(', ')}</strong>` +
+        `<br>The tree has ${merges.length} merges. The highest join is at distance ${merges[merges.length - 1].height.toFixed(1)}.`,
+    );
+  }
+
+  function setGroups(k: number) {
+    const clamped = Math.min(Number(groups.max), Math.max(1, k));
+    groups.value = String(clamped);
+    labels = cut(merges, n, clamped);
+    report();
+    const from = line;
+    const to = heightFor(clamped);
+    return animate(380, (t) => {
+      line = lerp(from, to, easeInOut(t));
+      plane.redraw();
+      tree.redraw();
+    });
+  }
+
+  const player = createPlayer(
+    $<HTMLButtonElement>('#play'),
+    async () => {
+      await setGroups(Number(groups.value) - 1);
+      return Number(groups.value) > 1;
+    },
+    260,
+  );
+  $('#play').addEventListener(
+    'click',
+    () => {
+      if (groups.value === '1') setGroups(Number(groups.max));
+    },
+    { capture: true },
+  );
+
+  groups.addEventListener('input', () => {
+    player.stop();
+    setGroups(Number(groups.value));
+  });
+  linkage.addEventListener('change', () => {
+    player.stop();
+    merges = agglomerate(points, linkage.value as Linkage);
+    order = leafOrder(merges, n);
+    labels = cut(merges, n, Number(groups.value));
+    line = heightFor(Number(groups.value));
+    report();
+    plane.redraw();
+    tree.redraw();
+  });
+  pointer($<HTMLCanvasElement>('#tree'), tree, {
+    tap: (at) => {
+      player.stop();
+      const height = Math.min(1, Math.max(0, at.y)) * top();
+      const k = Math.min(Number(groups.max), merges.filter((m) => m.height > height).length + 1);
+      setGroups(k);
+    },
+  });
+
+  line = heightFor(3);
+  report();
+</script>

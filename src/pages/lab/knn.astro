@@ -1,0 +1,263 @@
+---
+import Lab from '../../layouts/Lab.astro';
+
+const code = `from sklearn.neighbors import KNeighborsClassifier
+
+# height in cm, weight in kg
+X = [[25, 5], [60, 30], [27, 6], [58, 32]]
+y = ["cat", "dog", "cat", "dog"]
+
+model = KNeighborsClassifier(n_neighbors=3)
+model.fit(X, y)
+print(model.predict([[26, 5.5]]))   # ['cat']`;
+---
+
+<Lab slug="knn">
+  <div class="demo">
+    <canvas id="plane" role="img" aria-label="Circles and squares on a plane, with a new point joined to its nearest neighbours"></canvas>
+    <div class="controls" role="group" aria-label="What a tap does">
+      <button type="button" data-mode="query" aria-pressed="true">Move new point</button>
+      <button type="button" data-mode="0" aria-pressed="false">Add ● circle</button>
+      <button type="button" data-mode="1" aria-pressed="false">Add ■ square</button>
+      <button type="button" id="random">Random new point</button>
+      <button type="button" id="reset">Reset</button>
+    </div>
+    <div class="controls">
+      <label>K <input type="range" id="k" min="1" max="15" step="1" value="3" /> <output id="k-value">3</output></label>
+      <label>Distance
+        <select id="metric">
+          <option value="euclidean">Euclidean</option>
+          <option value="manhattan">Manhattan</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="weighted" /> Closer votes count more</label>
+      <label><input type="checkbox" id="regions" checked /> Show regions</label>
+    </div>
+    <div class="votes" id="votes" aria-hidden="true"></div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </div>
+
+  <div class="lab-prose">
+    <p>Drag the large point around with a mouse, or tap to send it somewhere.</p>
+    <h2>The idea</h2>
+    <p>Things that are close together tend to be alike. KNN does no real training: it keeps the data, and when a new point arrives it looks up the <strong>K</strong> closest ones and lets them vote.</p>
+    <ol>
+      <li>Choose K.</li>
+      <li>Measure the distance from the new point to every known point.</li>
+      <li>Keep the K closest.</li>
+      <li>The class with the most votes wins.</li>
+    </ol>
+    <h2>Try this</h2>
+    <ul>
+      <li>Set K to 1 and look at the regions. One stray point can claim its own island. That is <strong>overfitting</strong>.</li>
+      <li>Set K to 15. The border becomes smoother and small details disappear.</li>
+      <li>Switch to Manhattan distance, which adds up steps along each axis, like walking city blocks.</li>
+    </ul>
+    <p>On real data, scale your features first. Otherwise the feature with the biggest numbers decides the distance on its own.</p>
+    <h2>In Python</h2>
+    <pre><code>{code}</code></pre>
+  </div>
+</Lab>
+
+<script>
+  import { cloud, knn, rng, type Metric, type Point, type XY } from '../../scripts/lab/algorithms';
+  import { $, animator, color, createPlot, easeOut, hero, lerp, marker, pointer, series, spring, write } from '../../scripts/lab/plot';
+
+  const k = $<HTMLInputElement>('#k');
+  const metric = $<HTMLSelectElement>('#metric');
+  const weighted = $<HTMLInputElement>('#weighted');
+  const regions = $<HTMLInputElement>('#regions');
+  const canvas = $<HTMLCanvasElement>('#plane');
+  const names = ['circle', 'square'];
+
+  const initial = () => {
+    const random = rng(7);
+    return [...cloud(random, 4, 6, 1.3, 16, 0), ...cloud(random, 8, 3.5, 1.3, 16, 1)];
+  };
+  let points: Point[] = initial();
+  let query: XY = { x: 6, y: 5 };
+  let mode = 'query';
+  /* 0 to 1: how far the neighbour lines have grown, and how big the newest point is. */
+  let grow = 1;
+  let pop = 1;
+  let radius: number | null = null;
+  const animate = animator();
+
+  /* The coloured regions don't depend on the new point, so they are painted once and reused. */
+  const map = document.createElement('canvas');
+  let stale = true;
+  window.addEventListener('themechange', () => (stale = true));
+
+  const plot = createPlot(canvas, { x: [0, 12], y: [0, 9] }, draw);
+
+  function settings() {
+    return [Math.min(Number(k.value), points.length), metric.value as Metric, weighted.checked] as const;
+  }
+
+  function paintMap() {
+    const { sx, sy, width, height } = plot;
+    const [count, kind, byDistance] = settings();
+    map.width = Math.ceil(width / 4);
+    map.height = Math.ceil(height / 4);
+    const m = map.getContext('2d')!;
+    for (let px = 0; px < map.width; px++) {
+      for (let py = 0; py < map.height; py++) {
+        const at = {
+          x: ((px * 4 + 2 - sx(0)) / (sx(12) - sx(0))) * 12,
+          y: ((py * 4 + 2 - sy(0)) / (sy(9) - sy(0))) * 9,
+        };
+        m.fillStyle = series(knn(points, at, count, kind, byDistance).winner);
+        m.fillRect(px, py, 1, 1);
+      }
+    }
+    stale = false;
+  }
+
+  function draw() {
+    const { context: c, sx, sy, width, height } = plot;
+    const [count, kind, byDistance] = settings();
+
+    if (regions.checked) {
+      if (stale || map.width !== Math.ceil(width / 4) || map.height !== Math.ceil(height / 4)) paintMap();
+      c.globalAlpha = 0.15;
+      c.imageSmoothingEnabled = true;
+      c.drawImage(map, 0, 0, map.width * 4, map.height * 4);
+      c.globalAlpha = 1;
+    }
+
+    const result = knn(points, query, count, kind, byDistance);
+    const reach = result.neighbours[result.neighbours.length - 1].d;
+    const r = radius ?? reach;
+
+    c.lineWidth = 1.5;
+    for (const { point } of result.neighbours) {
+      c.strokeStyle = series(point.label);
+      c.beginPath();
+      c.moveTo(sx(query.x), sy(query.y));
+      const g = easeOut(grow);
+      if (kind === 'manhattan') c.lineTo(sx(lerp(query.x, point.x, g)), sy(query.y));
+      c.lineTo(sx(lerp(query.x, point.x, g)), sy(lerp(query.y, point.y, g)));
+      c.stroke();
+    }
+
+    /* The boundary that just contains the K neighbours: a circle, or a diamond for Manhattan. */
+    c.strokeStyle = color('--text-2');
+    c.lineWidth = 1.25;
+    c.setLineDash([5, 5]);
+    c.beginPath();
+    if (kind === 'euclidean') c.ellipse(sx(query.x), sy(query.y), sx(r) - sx(0), sy(0) - sy(r), 0, 0, Math.PI * 2);
+    else {
+      c.moveTo(sx(query.x + r), sy(query.y));
+      c.lineTo(sx(query.x), sy(query.y + r));
+      c.lineTo(sx(query.x - r), sy(query.y));
+      c.lineTo(sx(query.x), sy(query.y - r));
+      c.closePath();
+    }
+    c.stroke();
+    c.setLineDash([]);
+
+    const chosen = new Set(result.neighbours.map((n) => n.point));
+    points.forEach((p, i) => {
+      c.fillStyle = series(p.label);
+      const size = i === points.length - 1 ? 5.5 * spring(pop) : 5.5;
+      if (chosen.has(p)) {
+        c.globalAlpha = 0.25;
+        marker(c, p.label, sx(p.x), sy(p.y), size + 6 * grow);
+        c.globalAlpha = 1;
+      }
+      marker(c, p.label, sx(p.x), sy(p.y), size);
+    });
+
+    hero(c, result.winner, sx(query.x), sy(query.y), series(result.winner));
+
+    const [a, b] = result.votes.map((v) => (byDistance ? v.toFixed(2) : String(v)));
+    const share = (100 * result.votes[0]) / (result.votes[0] + result.votes[1]);
+    write(
+      $('#readout'),
+      `Votes from the ${count} closest: circle <strong>${a}</strong>, square <strong>${b}</strong>.<br>` +
+      `The new point is a <strong>${names[result.winner]}</strong>` +
+        (result.tie ? ' (a tie, so the single closest point decides).' : '.'),
+    );
+    $('#votes').style.setProperty('--share', `${share}%`);
+  }
+
+  const reach = () => {
+    const [count, kind] = settings();
+    return knn(points, query, count, kind).neighbours[count - 1].d;
+  };
+
+  /** Glides the new point to `to`, then lets the lines grow out to its neighbours. */
+  function glide(to: XY) {
+    const from = query;
+    radius = null;
+    animate(650, (t) => {
+      const move = easeOut(Math.min(1, t / 0.55));
+      query = { x: lerp(from.x, to.x, move), y: lerp(from.y, to.y, move) };
+      grow = Math.max(0, (t - 0.4) / 0.6);
+      plot.redraw();
+    });
+  }
+
+  /** After a setting changes, eases the circle from its old size to the new one. */
+  function resettle(oldReach: number) {
+    stale = true;
+    const target = reach();
+    animate(450, (t) => {
+      radius = lerp(oldReach, target, easeOut(t));
+      grow = t;
+      plot.redraw();
+      if (t === 1) radius = null;
+    });
+  }
+
+  let last = reach();
+  const change = () => {
+    resettle(last);
+    last = reach();
+  };
+
+  document.querySelectorAll<HTMLButtonElement>('[data-mode]').forEach((button) =>
+    button.addEventListener('click', () => {
+      mode = button.dataset.mode!;
+      document.querySelectorAll('[data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b === button)));
+    }),
+  );
+  pointer(canvas, plot, {
+    grab: (at) => Math.hypot(plot.sx(at.x) - plot.sx(query.x), plot.sy(at.y) - plot.sy(query.y)) < 22,
+    drag: (at) => {
+      animate(0, () => {});
+      query = { x: Math.min(12, Math.max(0, at.x)), y: Math.min(9, Math.max(0, at.y)) };
+      radius = null;
+      grow = 1;
+      last = reach();
+      plot.redraw();
+    },
+    tap: (at) => {
+      if (mode === 'query') {
+        glide(at);
+        return;
+      }
+      points.push({ ...at, label: Number(mode) });
+      stale = true;
+      radius = null;
+      animate(420, (t) => {
+        pop = t;
+        grow = 1;
+        plot.redraw();
+      });
+      last = reach();
+    },
+  });
+  $('#random').addEventListener('click', () => glide({ x: 1 + Math.random() * 10, y: 1 + Math.random() * 7 }));
+  $('#reset').addEventListener('click', () => {
+    points = initial();
+    stale = true;
+    glide({ x: 6, y: 5 });
+  });
+  k.addEventListener('input', () => {
+    $('#k-value').textContent = k.value;
+    change();
+  });
+  [metric, weighted].forEach((el) => el.addEventListener('change', change));
+  regions.addEventListener('change', plot.redraw);
+</script>

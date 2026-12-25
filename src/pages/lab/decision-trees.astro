@@ -1,0 +1,319 @@
+---
+import Lab from '../../layouts/Lab.astro';
+
+const code = `from sklearn.datasets import load_iris
+from sklearn.model_selection import train_test_split
+from sklearn.tree import DecisionTreeClassifier, export_text
+
+X, y = load_iris(return_X_y=True)
+X_train, X_test, y_train, y_test = train_test_split(X, y, random_state=42)
+
+tree = DecisionTreeClassifier(max_depth=3, random_state=42)
+tree.fit(X_train, y_train)
+
+print(tree.score(X_test, y_test))
+print(export_text(tree))`;
+---
+
+<Lab slug="decision-trees">
+  <div class="demo">
+    <canvas id="plane" role="img" aria-label="Two classes of points divided into rectangles by the tree's questions"></canvas>
+    <div class="controls">
+      <button type="button" id="play" class="is-primary">Play</button>
+      <label>Depth <input type="range" id="depth" min="0" max="7" step="1" value="1" /> <output id="depth-value">1</output></label>
+      <label>A tap
+        <select id="mode">
+          <option value="trace">follows a point down the tree</option>
+          <option value="0">adds a ● circle</option>
+          <option value="1">adds a ■ square</option>
+        </select>
+      </label>
+      <button type="button" id="reset">Reset</button>
+    </div>
+    <div class="bars" aria-hidden="true">
+      <span>Shown</span><i id="bar-shown"></i>
+      <span>Unseen</span><i id="bar-unseen"></i>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+    <ul class="tree" id="tree" aria-label="The questions in the tree"></ul>
+  </div>
+
+  <div class="lab-prose">
+    <h2>The idea</h2>
+    <p>A decision tree asks one yes or no question at a time, such as "is x below 6?". It learns the questions from the data.</p>
+    <p>To pick a question it scores how mixed each side would be, using <strong>Gini impurity</strong>: 1 minus the sum of each class share squared. A group with one class scores 0. A half and half group scores 0.5.</p>
+    <ol>
+      <li>Try every possible question.</li>
+      <li>Score both sides, weighted by how many points each side gets.</li>
+      <li>Keep the question with the lowest score.</li>
+      <li>Repeat on each side.</li>
+    </ol>
+    <h2>Try this</h2>
+    <ul>
+      <li>Raise the depth and compare the two accuracy numbers. Accuracy on the points shown keeps climbing, while accuracy on unseen points stops improving or drops. The tree is memorising noise.</li>
+      <li>Every border is straight and parallel to an axis, because each question looks at one feature.</li>
+    </ul>
+    <h2>In Python</h2>
+    <pre><code>{code}</code></pre>
+  </div>
+</Lab>
+
+<style is:global>
+  .tree,
+  .tree ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--fs-small);
+  }
+
+  .tree {
+    overflow-x: auto;
+  }
+
+  .tree ul {
+    margin-left: 0.6rem;
+    padding-left: 0.9rem;
+    border-left: 1px solid var(--line-2);
+  }
+
+  .tree span {
+    display: inline-block;
+    margin-block: 2px;
+    padding: 0.15rem 0.6rem;
+    border: 1px solid transparent;
+    border-radius: var(--r-xs);
+    white-space: nowrap;
+  }
+
+  .tree span.is-on {
+    border-color: var(--text);
+    font-weight: 600;
+    animation: lab-light 0.4s var(--ease-out) backwards;
+    animation-delay: calc(var(--step) * 110ms);
+  }
+
+  .tree li.is-new > span {
+    animation: lab-rise 0.45s var(--ease-out) backwards;
+    animation-delay: calc(var(--level) * 300ms);
+  }
+</style>
+
+<script>
+  import { buildTree, cloud, rng, treePath, type Point, type TreeNode, type XY } from '../../scripts/lab/algorithms';
+  import { $, animator, color, createPlayer, createPlot, easeInOut, hero, lerp, marker, pointer, series, spring, write } from '../../scripts/lab/plot';
+
+  const depth = $<HTMLInputElement>('#depth');
+  const mode = $<HTMLSelectElement>('#mode');
+  const canvas = $<HTMLCanvasElement>('#plane');
+  const names = ['circle', 'square'];
+
+  const sample = (seed: number) => {
+    const r = rng(seed);
+    return [
+      ...cloud(r, 3, 6, 1.2, 22, 0),
+      ...cloud(r, 8.5, 2.8, 1.2, 22, 0),
+      ...cloud(r, 3.8, 2.6, 1.2, 22, 1),
+      ...cloud(r, 8, 6.3, 1.2, 22, 1),
+    ];
+  };
+  /* Unseen points from the same source, to show what the tree does on new data. */
+  const unseen = sample(97);
+  let points: Point[] = sample(21);
+  let query: XY | null = null;
+  let spot: XY = { x: 6, y: 4.5 };
+  let tree: TreeNode = buildTree(points, Number(depth.value));
+  /* Splits at this level or deeper are new, and sweep in as `sweep` goes from 0 to 1. */
+  let shownDepth = 0;
+  let from = 0;
+  let sweep = 1;
+  let pop = 1;
+  let listed = '';
+  const animate = animator();
+
+  const plot = createPlot(canvas, { x: [0, 12], y: [0, 9] }, draw);
+
+  function regions(node: TreeNode, x0: number, x1: number, y0: number, y1: number, level = 0) {
+    const { context: c, sx, sy } = plot;
+    const fill = (alpha: number) => {
+      c.globalAlpha = alpha;
+      c.fillStyle = series(node.label);
+      c.fillRect(sx(x0), sy(y1), sx(x1) - sx(x0), sy(y0) - sy(y1));
+      c.globalAlpha = 1;
+    };
+    if (!node.split) {
+      fill(0.15);
+      return;
+    }
+    /* New levels arrive one after another, top first. */
+    const span = Math.max(1, shownDepth - from);
+    const local = level < from ? 1 : easeInOut(Math.min(1, Math.max(0, sweep * span - (level - from))));
+    if (local === 0) {
+      fill(0.15);
+      return;
+    }
+    const { feature, threshold, left, right } = node.split;
+    if (feature === 'x') {
+      regions(left, x0, threshold, y0, y1, level + 1);
+      regions(right, threshold, x1, y0, y1, level + 1);
+    } else {
+      regions(left, x0, x1, y0, threshold, level + 1);
+      regions(right, x0, x1, threshold, y1, level + 1);
+    }
+    if (local < 1) fill(0.15 * (1 - local));
+    c.strokeStyle = color('--text-2');
+    c.lineWidth = local < 1 ? 2.5 : 1.25;
+    c.beginPath();
+    if (feature === 'x') {
+      c.moveTo(sx(threshold), sy(y0));
+      c.lineTo(sx(threshold), sy(lerp(y0, y1, local)));
+    } else {
+      c.moveTo(sx(x0), sy(threshold));
+      c.lineTo(sx(lerp(x0, x1, local)), sy(threshold));
+    }
+    c.stroke();
+  }
+
+  function draw() {
+    const { context: c, sx, sy, width, height } = plot;
+    regions(tree, -1, 13, -1, 10);
+    points.forEach((p, i) => {
+      c.fillStyle = series(p.label);
+      marker(c, p.label, sx(p.x), sy(p.y), i === points.length - 1 ? 4.5 * spring(pop) : 4.5);
+    });
+    if (query) {
+      const label = treePath(tree, spot).at(-1)!.label;
+      hero(c, label, sx(spot.x), sy(spot.y), series(label));
+    }
+    c.fillStyle = color('--text-3');
+    c.fillText('y', 8, 16);
+    c.fillText('x', width - 14, height - 8);
+  }
+
+  function list(node: TreeNode, path: TreeNode[], answer = '', level = 0): HTMLLIElement {
+    const item = document.createElement('li');
+    const text = document.createElement('span');
+    text.textContent =
+      answer +
+      (node.split
+        ? `${node.split.feature} ≤ ${node.split.threshold.toFixed(1)}?`
+        : `${names[node.label]} (${node.counts[0]} ●, ${node.counts[1]} ■)`) +
+      `  Gini ${node.gini.toFixed(2)}`;
+    text.style.setProperty('--level', String(Math.max(0, level - from)));
+    text.style.setProperty('--step', String(level));
+    text.classList.toggle('is-on', path.includes(node));
+    item.classList.toggle('is-new', level > from);
+    item.append(text);
+    if (node.split) {
+      const children = document.createElement('ul');
+      children.append(
+        list(node.split.left, path, 'yes: ', level + 1),
+        list(node.split.right, path, 'no: ', level + 1),
+      );
+      item.append(children);
+    }
+    return item;
+  }
+
+  const accuracy = (set: Point[]) =>
+    Math.round((set.filter((p) => treePath(tree, p).at(-1)!.label === p.label).length / set.length) * 100);
+
+  function update() {
+    const level = Number(depth.value);
+    $('#depth-value').textContent = depth.value;
+    tree = buildTree(points, level);
+    from = level > shownDepth ? shownDepth : level;
+    const grew = level - from;
+    shownDepth = level;
+    const path = query ? treePath(tree, query) : [];
+    /* Rebuilding the list restarts its highlight, so only do it when something in it changed. */
+    const rows = list(tree, path);
+    const key = [...rows.querySelectorAll('span')].map((s) => s.textContent + s.className).join('|');
+    if (key !== listed) {
+      listed = key;
+      $('#tree').replaceChildren(rows);
+    }
+    const shownScore = accuracy(points);
+    const unseenScore = accuracy(unseen);
+    write(
+      $('#readout'),
+      `Accuracy on the points shown <strong>${shownScore}%</strong> · on unseen points <strong>${unseenScore}%</strong>` +
+        (query ? `<br>The traced point ends in a <strong>${names[path.at(-1)!.label]}</strong> leaf.` : ''),
+    );
+    $('#bar-shown').style.setProperty('--value', `${shownScore}%`);
+    $('#bar-unseen').style.setProperty('--value', `${unseenScore}%`);
+    if (!grew) {
+      sweep = 1;
+      plot.redraw();
+      return Promise.resolve();
+    }
+    return animate(Math.min(1100, 420 * grew + 100), (t) => {
+      sweep = t;
+      plot.redraw();
+    });
+  }
+
+  function trace(at: XY) {
+    const start = query ? spot : at;
+    query = at;
+    spot = start;
+    update();
+    animate(450, (t) => {
+      const e = easeInOut(t);
+      spot = { x: lerp(start.x, at.x, e), y: lerp(start.y, at.y, e) };
+      plot.redraw();
+    });
+  }
+
+  /* Pressing Play on a finished tree starts it again from the root. Registered first, so it runs first. */
+  $('#play').addEventListener('click', () => {
+    if (depth.value === depth.max) {
+      depth.value = '0';
+      update();
+    }
+  });
+  const player = createPlayer(
+    $<HTMLButtonElement>('#play'),
+    async () => {
+      depth.value = String(Number(depth.value) + 1);
+      await update();
+      return Number(depth.value) < Number(depth.max);
+    },
+    450,
+  );
+  depth.addEventListener('input', () => {
+    player.stop();
+    update();
+  });
+  pointer(canvas, plot, {
+    grab: (at) => !!query && Math.hypot(plot.sx(at.x) - plot.sx(spot.x), plot.sy(at.y) - plot.sy(spot.y)) < 22,
+    drag: (at) => {
+      animate(0, () => {});
+      query = spot = at;
+      sweep = 1;
+      update();
+    },
+    tap: (at) => {
+      if (mode.value === 'trace') {
+        trace(at);
+        return;
+      }
+      points.push({ ...at, label: Number(mode.value) });
+      update();
+      animate(420, (t) => {
+        pop = t;
+        sweep = 1;
+        plot.redraw();
+      });
+    },
+  });
+  $('#reset').addEventListener('click', () => {
+    player.stop();
+    points = sample(21);
+    query = null;
+    depth.value = '1';
+    shownDepth = 0;
+    update();
+  });
+  update();
+</script>

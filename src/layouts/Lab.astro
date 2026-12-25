@@ -1,0 +1,85 @@
+---
+import Base from './Base.astro';
+import Nav from '../components/Nav.astro';
+import Footer from '../components/Footer.astro';
+import { topics, labUrl } from '../data/lab';
+import { site } from '../data/site';
+import '../styles/lab.css';
+
+interface Props {
+  /** Topic slug, or nothing for the Lab's front page. */
+  slug?: string;
+}
+
+const { slug } = Astro.props;
+const index = topics.findIndex((t) => t.slug === slug);
+const topic = topics[index];
+const previous = topic ? topics[index - 1] : undefined;
+const next = topic ? topics[index + 1] : undefined;
+const areas = [...new Set(topics.map((t) => t.area))];
+
+const heading = topic ? topic.title : 'Machine learning you can play with';
+const summary = topic
+  ? topic.summary
+  : 'Animated, hands-on explanations of machine learning algorithms. Move a point, drag a slider and see what the maths does.';
+---
+
+<Base title={`${topic ? topic.title : 'Lab'} · ${site.name}`} description={summary} motion={false}>
+  <Nav />
+  <div class="container lab" id="top">
+    <nav class="lab-side" aria-label="Lab topics">
+      <a class="lab-side-home" href={labUrl()}>Lab</a>
+      {
+        areas.map((area) => (
+          <div>
+            <h2>{area}</h2>
+            <ul role="list">
+              {topics
+                .filter((t) => t.area === area)
+                .map((t) => (
+                  <li>
+                    <a href={labUrl(t.slug)} aria-current={t.slug === slug ? 'page' : undefined}>
+                      {t.title}
+                    </a>
+                  </li>
+                ))}
+            </ul>
+          </div>
+        ))
+      }
+    </nav>
+
+    <main class="lab-main" id="main">
+      <header>
+        <h1 class="h2">{heading}</h1>
+        <p class="lead">{summary}</p>
+      </header>
+
+      <slot />
+
+      {
+        topic && (
+          <div class="lab-pager">
+            {previous && (
+              <a href={labUrl(previous.slug)}>
+                <span>Previous</span>
+                {previous.title}
+              </a>
+            )}
+            {next && (
+              <a class="is-next" href={labUrl(next.slug)}>
+                <span>Next</span>
+                {next.title}
+              </a>
+            )}
+          </div>
+        )
+      }
+    </main>
+  </div>
+  <Footer />
+</Base>
+
+<script>
+  import '../scripts/lab/shell';
+</script>

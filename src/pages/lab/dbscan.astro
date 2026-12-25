@@ -1,0 +1,207 @@
+---
+import Lab from '../../layouts/Lab.astro';
+
+const code = `from sklearn.cluster import DBSCAN
+from sklearn.datasets import make_moons
+from sklearn.preprocessing import StandardScaler
+
+X, _ = make_moons(n_samples=300, noise=0.07, random_state=42)
+X = StandardScaler().fit_transform(X)
+
+labels = DBSCAN(eps=0.3, min_samples=5).fit_predict(X)
+print(set(labels))      # {0, 1}; a label of -1 would mean noise`;
+---
+
+<Lab slug="dbscan">
+  <div class="demo">
+    <canvas id="plane" role="img" aria-label="Points grouped by density, with stray points left as noise"></canvas>
+    <div class="controls">
+      <button type="button" id="play" class="is-primary">Grow clusters</button>
+      <label>Data
+        <select id="data">
+          <option value="moons">Two moons</option>
+          <option value="blobs">Blobs and strays</option>
+          <option value="rings">Two rings</option>
+        </select>
+      </label>
+    </div>
+    <div class="controls">
+      <label>Radius (eps) <input type="range" id="eps" min="0.15" max="1.6" step="0.05" value="0.6" /> <output id="eps-value">0.60</output></label>
+      <label>Min points <input type="range" id="min" min="2" max="10" step="1" value="4" /> <output id="min-value">4</output></label>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </div>
+
+  <div class="lab-prose">
+    <p>Tap any point to see its neighbourhood.</p>
+    <h2>The idea</h2>
+    <p>K-means asks for K groups. DBSCAN asks a different question: where are the crowded regions? You give it a radius <strong>eps</strong> and a number <strong>min points</strong>, and it sorts every point into one of three kinds.</p>
+    <ul>
+      <li><strong>Core</strong> (big dot): at least min points inside its circle, counting itself.</li>
+      <li><strong>Border</strong> (small dot): not enough neighbours of its own, but inside a core point's circle, so it joins that cluster at the edge.</li>
+      <li><strong>Noise</strong> (ring): neither of the above. It belongs to no cluster.</li>
+    </ul>
+    <p>A cluster grows outward from a core point, taking in every point it can reach through other core points. That is why the clusters can be any shape, and why you never choose how many there are.</p>
+    <h2>Try this</h2>
+    <ul>
+      <li>On Two moons, shrink eps below 0.3. Each moon breaks into many small pieces. Raise it to 1.6 and the moons merge into one.</li>
+      <li>On Blobs and strays, raise min points. The scattered points turn into noise first.</li>
+      <li>Switch to Two rings. K-means could never separate one ring inside another, but density can.</li>
+    </ul>
+    <p>Scale your features before using DBSCAN on real data, because eps is a distance.</p>
+    <h2>In Python</h2>
+    <pre><code>{code}</code></pre>
+  </div>
+</Lab>
+
+<script>
+  import { dbscan, shapes, type Shape } from '../../scripts/lab/more';
+  import { $, animator, color, createPlayer, createPlot, easeOut, lerp, marker, pointer, series, write } from '../../scripts/lab/plot';
+
+  const eps = $<HTMLInputElement>('#eps');
+  const min = $<HTMLInputElement>('#min');
+  const data = $<HTMLSelectElement>('#data');
+  const canvas = $<HTMLCanvasElement>('#plane');
+  const animate = animator();
+  let points = shapes('moons').points;
+  let result = dbscan(points, Number(eps.value), Number(min.value));
+  let picked: number | null = null;
+  /* How many points, in the order the clusters grow, have been reached so far. */
+  let reached = Infinity;
+
+  const plot = createPlot(canvas, { x: [0, 12], y: [0, 9] }, draw);
+
+  function draw() {
+    const { context: g, sx, sy } = plot;
+    const radius = sx(Number(eps.value)) - sx(0);
+    const order = new Map(result.order.map((index, rank) => [index, rank]));
+
+    if (picked !== null) {
+      const p = points[picked];
+      g.fillStyle = color('--text');
+      g.globalAlpha = 0.07;
+      g.beginPath();
+      g.arc(sx(p.x), sy(p.y), radius, 0, Math.PI * 2);
+      g.fill();
+      g.globalAlpha = 0.6;
+      g.strokeStyle = color('--text');
+      g.setLineDash([5, 5]);
+      g.stroke();
+      g.setLineDash([]);
+      g.globalAlpha = 1;
+    }
+
+    points.forEach((p, i) => {
+      const rank = order.get(i);
+      const live = rank !== undefined && rank < reached;
+      const kind = result.kinds[i];
+      const done = reached >= result.order.length;
+      if (kind === 'noise') {
+        if (!done) return void drawDot(g, sx(p.x), sy(p.y), color('--text-3'), 3.5);
+        g.strokeStyle = color('--text-3');
+        g.lineWidth = 1.75;
+        g.beginPath();
+        g.arc(sx(p.x), sy(p.y), 4.5, 0, Math.PI * 2);
+        g.stroke();
+        return;
+      }
+      if (!live) return void drawDot(g, sx(p.x), sy(p.y), color('--text-3'), 3.5);
+      const group = result.labels[i];
+      g.fillStyle = series(group % 6);
+      marker(g, group % 6, sx(p.x), sy(p.y), kind === 'core' ? 5.5 : 3.3);
+    });
+
+    if (picked !== null) {
+      const p = points[picked];
+      g.strokeStyle = color('--text');
+      g.lineWidth = 2;
+      g.beginPath();
+      g.arc(sx(p.x), sy(p.y), 9, 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+
+  function drawDot(g: CanvasRenderingContext2D, x: number, y: number, fill: string, r: number) {
+    g.fillStyle = fill;
+    g.beginPath();
+    g.arc(x, y, r, 0, Math.PI * 2);
+    g.fill();
+  }
+
+  function report() {
+    const count = (kind: string) => result.kinds.filter((k) => k === kind).length;
+    let extra = '';
+    if (picked !== null) {
+      const inside = result.neighbours[picked].length;
+      const kind = result.kinds[picked];
+      extra =
+        `<br>Selected point: <strong>${inside}</strong> inside its circle (itself included), and it needs <strong>${min.value}</strong>. ` +
+        (kind === 'core'
+          ? 'So it is a <strong>core</strong> point.'
+          : kind === 'border'
+            ? 'Too few, but a core point is nearby, so it is a <strong>border</strong> point.'
+            : 'Too few, and no core point is nearby, so it is <strong>noise</strong>.');
+    }
+    write(
+      $('#readout'),
+      `<strong>${result.clusters}</strong> cluster${result.clusters === 1 ? '' : 's'} · <strong>${count('core')}</strong> core · <strong>${count('border')}</strong> border · <strong>${count('noise')}</strong> noise${extra}`,
+    );
+  }
+
+  /** Recomputes, then replays the growth quickly. */
+  function recompute(replay = true) {
+    result = dbscan(points, Number(eps.value), Number(min.value));
+    $('#eps-value').textContent = Number(eps.value).toFixed(2);
+    $('#min-value').textContent = min.value;
+    report();
+    if (!replay) {
+      reached = Infinity;
+      plot.redraw();
+      return Promise.resolve();
+    }
+    return animate(Math.min(1800, 500 + result.order.length * 6), (t) => {
+      reached = Math.round(lerp(0, result.order.length, easeOut(t)));
+      if (t === 1) reached = Infinity;
+      plot.redraw();
+    });
+  }
+
+  const player = createPlayer(
+    $<HTMLButtonElement>('#play'),
+    async () => {
+      await recompute();
+      return false;
+    },
+    0,
+  );
+
+  [eps, min].forEach((el) =>
+    el.addEventListener('input', () => {
+      player.stop();
+      recompute(false);
+    }),
+  );
+  data.addEventListener('change', () => {
+    player.stop();
+    const s = shapes(data.value as Shape);
+    points = s.points;
+    eps.value = String(s.eps);
+    min.value = String(s.minPts);
+    picked = null;
+    recompute();
+  });
+  pointer(canvas, plot, {
+    tap: (at) => {
+      let best = 0;
+      let bestD = Infinity;
+      points.forEach((p, i) => {
+        const d = Math.hypot(p.x - at.x, p.y - at.y);
+        if (d < bestD) [best, bestD] = [i, d];
+      });
+      picked = bestD < 1.2 ? best : null;
+      report();
+      plot.redraw();
+    },
+  });
+  recompute();
+</script>

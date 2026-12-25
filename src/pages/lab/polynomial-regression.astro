@@ -1,0 +1,210 @@
+---
+import Lab from '../../layouts/Lab.astro';
+
+const code = `from sklearn.model_selection import cross_val_score
+from sklearn.pipeline import make_pipeline
+from sklearn.preprocessing import PolynomialFeatures, StandardScaler
+from sklearn.linear_model import LinearRegression
+
+for degree in range(1, 9):
+    model = make_pipeline(
+        PolynomialFeatures(degree),
+        StandardScaler(),
+        LinearRegression(),
+    )
+    score = cross_val_score(model, X, y, cv=5, scoring="neg_root_mean_squared_error")
+    print(degree, -score.mean())`;
+---
+
+<Lab slug="polynomial-regression">
+  <div class="demo">
+    <canvas id="plane" role="img" aria-label="Points with a curve of adjustable degree fitted through them"></canvas>
+    <div class="controls">
+      <label>Degree <input type="range" id="degree" min="1" max="11" step="1" value="1" /> <output id="degree-value">1</output></label>
+      <button type="button" id="play" class="is-primary">Play</button>
+      <button type="button" id="again">New data</button>
+    </div>
+    <div class="bars" aria-hidden="true">
+      <span>Training</span><i id="bar-train"></i>
+      <span>Validation</span><i id="bar-valid"></i>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+    <canvas id="errors" class="is-short" role="img" aria-label="Training and validation error for each degree"></canvas>
+  </div>
+
+  <div class="lab-prose">
+    <p>Filled dots are used to fit the curve. Rings are held back and only used to check it. The dotted line is the real pattern behind the data. Tap the lower chart to pick a degree.</p>
+    <h2>The idea</h2>
+    <p>A straight line cannot follow a curved pattern. Polynomial regression adds powers of x (x², x³ and so on) so the line can bend. The <strong>degree</strong> is the highest power, and it sets how flexible the curve is.</p>
+    <p>Flexibility cuts both ways. Too little and the curve misses the pattern: <strong>underfitting</strong>. Too much and it chases every wobble of noise: <strong>overfitting</strong>. The error on the points it was fitted to keeps falling, but the error on held back points gets worse.</p>
+    <h2>Try this</h2>
+    <ul>
+      <li>Start at degree 1 and press Play. The training error falls every time.</li>
+      <li>Watch the validation error. With this data it is lowest at degree 3, then creeps up.</li>
+      <li>At degree 10 and 11 the curve swings wildly between points. It has memorised the training set, and the validation error shows it.</li>
+      <li>Press New data a few times. The best degree moves between about 3 and 5, but degree 11 is always clearly worse than that.</li>
+    </ul>
+    <p>That is why you choose the degree with a validation set or cross-validation, and keep the test set for one final check.</p>
+    <h2>In Python</h2>
+    <pre><code>{code}</code></pre>
+  </div>
+</Lab>
+
+<script>
+  import { mse, polyData, polyfit } from '../../scripts/lab/more';
+  import { $, animator, color, createPlayer, createPlot, easeInOut, lerp, marker, pointer, series, write } from '../../scripts/lab/plot';
+
+  const MAX = 11;
+  const degree = $<HTMLInputElement>('#degree');
+  const animate = animator();
+  let seed = 4;
+  let data = polyData(seed);
+  let fits: ((x: number) => number)[] = [];
+  let errors: { train: number; valid: number }[] = [];
+  const STEPS = 160;
+  const xs = Array.from({ length: STEPS + 1 }, (_, i) => (i * 10) / STEPS);
+  let shown: number[] = [];
+  let ceiling = 2;
+
+  function compute() {
+    fits = Array.from({ length: MAX }, (_, i) => polyfit(data.train, i + 1, [0, 10]));
+    errors = fits.map((f) => ({ train: Math.sqrt(mse(data.train, f)), valid: Math.sqrt(mse(data.valid, f)) }));
+    ceiling = Math.max(1.5, Math.min(4, Math.max(...errors.map((e) => e.valid)) * 1.1));
+  }
+
+  const target = () => xs.map((x) => fits[Number(degree.value) - 1](x));
+
+  const plot = createPlot($<HTMLCanvasElement>('#plane'), { x: [0, 10], y: [0, 10] }, draw);
+  const chart = createPlot($<HTMLCanvasElement>('#errors'), { x: [0.5, MAX + 0.5], y: [0, 1] }, drawErrors);
+
+  function draw() {
+    const { context: g, sx, sy } = plot;
+    g.setLineDash([2, 5]);
+    g.strokeStyle = color('--text-3');
+    g.lineWidth = 1.5;
+    g.beginPath();
+    xs.forEach((x) => g.lineTo(sx(x), sy(data.truth(x))));
+    g.stroke();
+    g.setLineDash([]);
+
+    g.strokeStyle = series(0);
+    g.lineWidth = 3;
+    g.lineJoin = 'round';
+    g.beginPath();
+    xs.forEach((x, i) => g.lineTo(sx(x), sy(shown[i] ?? 5)));
+    g.stroke();
+
+    g.fillStyle = series(0);
+    for (const p of data.train) marker(g, 0, sx(p.x), sy(p.y), 5);
+    g.strokeStyle = series(1);
+    g.lineWidth = 2;
+    for (const p of data.valid) {
+      g.beginPath();
+      g.arc(sx(p.x), sy(p.y), 4.5, 0, Math.PI * 2);
+      g.stroke();
+    }
+  }
+
+  function drawErrors() {
+    const { context: g, sx, sy, width } = chart;
+    const chosen = Number(degree.value);
+    const y = (v: number) => sy(Math.min(1, v / ceiling));
+    for (const [key, i] of [['train', 0], ['valid', 1]] as const) {
+      g.strokeStyle = series(i);
+      g.lineWidth = 2.5;
+      g.beginPath();
+      errors.forEach((e, d) => g.lineTo(sx(d + 1), y(e[key])));
+      g.stroke();
+      g.fillStyle = series(i);
+      errors.forEach((e, d) => marker(g, i, sx(d + 1), y(e[key]), d + 1 === chosen ? 6 : 3.5));
+    }
+    g.strokeStyle = color('--text-2');
+    g.lineWidth = 1;
+    g.setLineDash([4, 4]);
+    g.beginPath();
+    g.moveTo(sx(chosen), sy(0));
+    g.lineTo(sx(chosen), sy(1));
+    g.stroke();
+    g.setLineDash([]);
+    g.fillStyle = color('--text-3');
+    g.textAlign = 'center';
+    errors.forEach((_, d) => g.fillText(String(d + 1), sx(d + 1), chart.height - 2));
+    g.textAlign = 'left';
+    g.fillText('error', 10, 16);
+    g.textAlign = 'right';
+    g.fillText('degree', width - 8, 16);
+    g.textAlign = 'left';
+  }
+
+  function report() {
+    const d = Number(degree.value);
+    const e = errors[d - 1];
+    const best = errors.reduce((b, v, i) => (v.valid < errors[b].valid ? i : b), 0);
+    const verdict =
+      d > best + 1 && e.valid > errors[best].valid * 1.1
+        ? 'Overfitting: the fit to the filled dots keeps improving, but the rings are getting worse.'
+        : d < best + 1 && e.valid > errors[best].valid * 1.1
+          ? 'Underfitting: the curve is too simple to follow the pattern.'
+          : 'Close to the lowest validation error. This is a good balance.';
+    $('#bar-train').style.setProperty('--value', `${Math.min(100, (e.train / ceiling) * 100)}%`);
+    $('#bar-valid').style.setProperty('--value', `${Math.min(100, (e.valid / ceiling) * 100)}%`);
+    write(
+      $('#readout'),
+      `Degree <strong>${d}</strong> · training error <strong>${e.train.toFixed(2)}</strong> · validation error <strong>${e.valid.toFixed(2)}</strong><br>${verdict}`,
+    );
+  }
+
+  function change() {
+    $('#degree-value').textContent = degree.value;
+    const from = shown.length ? shown : target();
+    const to = target();
+    report();
+    return animate(550, (t) => {
+      const e = easeInOut(t);
+      shown = to.map((v, i) => lerp(from[i], v, e));
+      plot.redraw();
+      chart.redraw();
+    });
+  }
+
+  const player = createPlayer(
+    $<HTMLButtonElement>('#play'),
+    async () => {
+      degree.value = String(Number(degree.value) + 1);
+      await change();
+      return Number(degree.value) < MAX;
+    },
+    500,
+  );
+  $('#play').addEventListener(
+    'click',
+    () => {
+      if (degree.value === String(MAX)) {
+        degree.value = '1';
+        change();
+      }
+    },
+    { capture: true },
+  );
+  degree.addEventListener('input', () => {
+    player.stop();
+    change();
+  });
+  $('#again').addEventListener('click', () => {
+    player.stop();
+    data = polyData(++seed);
+    compute();
+    change();
+  });
+  pointer($<HTMLCanvasElement>('#errors'), chart, {
+    tap: (at) => {
+      player.stop();
+      degree.value = String(Math.min(MAX, Math.max(1, Math.round(at.x))));
+      change();
+    },
+  });
+
+  compute();
+  shown = target();
+  report();
+</script>

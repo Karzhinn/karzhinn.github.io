@@ -1,0 +1,20 @@
+---
+import Lab from '../../layouts/Lab.astro';
+import { topics, labUrl } from '../../data/lab';
+---
+
+<Lab>
+  <ul class="lab-cards" role="list">
+    {
+      topics.map((t) => (
+        <li>
+          <a href={labUrl(t.slug)}>
+            <small>{t.area}</small>
+            <strong>{t.title}</strong>
+            <span>{t.summary}</span>
+          </a>
+        </li>
+      ))
+    }
+  </ul>
+</Lab>

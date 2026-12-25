@@ -90,7 +90,10 @@ export function initNav(lenis: Lenis | null) {
     },
     { rootMargin: '-45% 0px -54% 0px' },
   );
-  sections.forEach((section) => observer.observe(section));
+  // A page of its own (the Lab) keeps its link marked; elsewhere the scroll position decides.
+  const currentPage = links.find((link) => link.getAttribute('aria-current') === 'page');
+  if (currentPage) setActive(currentPage.dataset.navLink ?? '');
+  else sections.forEach((section) => observer.observe(section));
 
   /* ---------- mobile sheet ---------- */
   const isMenuOpen = () => menuButton?.getAttribute('aria-expanded') === 'true';

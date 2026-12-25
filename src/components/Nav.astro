@@ -1,11 +1,25 @@
 ---
 import { nav, site } from '../data/site';
 import ThemeToggle from './ThemeToggle.astro';
+
+/* Section links are plain anchors on the home page and point back to it from anywhere else. */
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const path = Astro.url.pathname.replace(/\/$/, '');
+const onHome = path === base;
+const links = nav.map((item) => {
+  const isPage = !item.href.startsWith('#');
+  return {
+    label: item.label,
+    id: item.href.replace(/[#/]/g, ''),
+    href: isPage || !onHome ? `${base}${isPage ? '' : '/'}${item.href}` : item.href,
+    current: isPage && path.startsWith(`${base}${item.href}`.replace(/\/$/, '')),
+  };
+});
 ---
 
 <header class="nav-shell" data-nav>
   <nav class="nav glass" aria-label="Primary">
-    <a class="nav-brand" href="#top" aria-label={`${site.name}, back to top`}>
+    <a class="nav-brand" href={onHome ? '#top' : `${base}/`} aria-label={`${site.name}, ${onHome ? 'back to top' : 'home'}`}>
       <span class="brand-mark" aria-hidden="true">KK</span>
       <span class="brand-name" aria-hidden="true">{site.name}</span>
     </a>
@@ -14,9 +28,9 @@ import ThemeToggle from './ThemeToggle.astro';
       <span class="nav-indicator" data-nav-indicator aria-hidden="true"></span>
       <ul role="list">
         {
-          nav.map((item) => (
+          links.map((item) => (
             <li>
-              <a class="nav-link" href={item.href} data-nav-link={item.href.slice(1)}>
+              <a class="nav-link" href={item.href} data-nav-link={item.id} aria-current={item.current ? 'page' : undefined}>
                 {item.label}
               </a>
             </li>
@@ -37,7 +51,7 @@ import ThemeToggle from './ThemeToggle.astro';
   <div class="mobile-menu glass" id="mobile-menu" data-mobile-menu hidden>
     <ul role="list">
       {
-        nav.map((item, i) => (
+        links.map((item, i) => (
           <li style={`--i: ${i}`}>
             <a href={item.href} data-menu-link>
               {item.label}
@@ -176,7 +190,7 @@ import ThemeToggle from './ThemeToggle.astro';
   }
 
   .nav-link:hover,
-  .nav-link[aria-current='true'] {
+  .nav-link[aria-current] {
     color: var(--text);
   }
 

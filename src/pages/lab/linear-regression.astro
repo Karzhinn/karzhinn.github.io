@@ -1,0 +1,163 @@
+---
+import Lab from '../../layouts/Lab.astro';
+
+const code = `from sklearn.linear_model import LinearRegression
+
+rooms = [[1], [2], [3], [4], [5]]
+price = [150, 200, 250, 300, 350]
+
+model = LinearRegression().fit(rooms, price)
+print(model.intercept_, model.coef_[0])   # about 100 and 50
+print(model.predict([[4]]))                # about 300`;
+---
+
+<Lab slug="linear-regression">
+  <div class="demo">
+    <canvas id="plane" role="img" aria-label="Points with a straight line through them and a square drawn on each error"></canvas>
+    <div class="controls">
+      <label>Slope <input type="range" id="slope" min="-1" max="2" step="0.01" value="0.1" /> <output id="slope-value">0.10</output></label>
+      <label>Intercept <input type="range" id="intercept" min="-2" max="9" step="0.05" value="6" /> <output id="intercept-value">6.00</output></label>
+    </div>
+    <div class="controls">
+      <button type="button" id="best" class="is-primary">Find the best fit</button>
+      <button type="button" id="scramble">Scramble the line</button>
+      <button type="button" id="reset">Reset the data</button>
+    </div>
+    <div class="bars" aria-hidden="true">
+      <span>Your line</span><i id="bar-yours"></i>
+      <span>Best line</span><i id="bar-best"></i>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </div>
+
+  <div class="lab-prose">
+    <p>Tap the chart to add a point and see how the best line reacts.</p>
+    <h2>The idea</h2>
+    <p>Linear regression draws the straight line that predicts a number from another number: <strong>y = intercept + slope × x</strong>. The slope says how much y rises for one more unit of x. The intercept says where the line crosses the vertical axis.</p>
+    <p>The <strong>error</strong> of a point is the gap between the line and the point. Each square on the chart has that gap as its side, so its area is the squared error. The line that makes the total area smallest is the <strong>least squares</strong> fit, and there is a formula that finds it directly.</p>
+    <h2>Try this</h2>
+    <ul>
+      <li>Move the sliders by hand and watch the squares. Making them smaller is the whole job.</li>
+      <li>Press Find the best fit. No other line can have less area.</li>
+      <li>Add a point far from the rest. One outlier drags the whole line, because big errors count for a lot once they are squared.</li>
+    </ul>
+    <p>The bars show how much of the spread in y is left unexplained. That is 1 minus R², where R² of 1 means a perfect fit.</p>
+    <h2>In Python</h2>
+    <pre><code>{code}</code></pre>
+  </div>
+</Lab>
+
+<script>
+  import { rng } from '../../scripts/lab/algorithms';
+  import { mse, ols, rSquared } from '../../scripts/lab/more';
+  import { $, animator, color, createPlot, easeInOut, lerp, marker, pointer, series, write } from '../../scripts/lab/plot';
+
+  const slope = $<HTMLInputElement>('#slope');
+  const intercept = $<HTMLInputElement>('#intercept');
+  const canvas = $<HTMLCanvasElement>('#plane');
+  const animate = animator();
+
+  const initial = () => {
+    const r = rng(3);
+    return Array.from({ length: 14 }, (_, i) => {
+      const x = 0.6 + i * 0.65 + (r() - 0.5) * 0.5;
+      const y = 1.2 + 0.75 * x + (r() + r() + r() - 1.5) * 1.6;
+      return { x, y: Math.min(9.7, Math.max(0.3, y)) };
+    });
+  };
+  let points = initial();
+  let m = Number(slope.value);
+  let c = Number(intercept.value);
+
+  const plot = createPlot(canvas, { x: [0, 10], y: [0, 10] }, draw);
+
+  function draw() {
+    const { context: g, sx, sy, width } = plot;
+    const line = (x: number) => m * x + c;
+
+    for (const p of points) {
+      const side = Math.abs(sy(p.y) - sy(line(p.x)));
+      const top = Math.min(sy(p.y), sy(line(p.x)));
+      g.globalAlpha = 0.16;
+      g.fillStyle = series(1);
+      g.fillRect(sx(p.x), top, side, side);
+      g.globalAlpha = 0.55;
+      g.strokeStyle = series(1);
+      g.lineWidth = 1;
+      g.strokeRect(sx(p.x), top, side, side);
+      g.globalAlpha = 1;
+    }
+
+    g.strokeStyle = series(0);
+    g.lineWidth = 3;
+    g.lineCap = 'round';
+    g.beginPath();
+    g.moveTo(sx(0), sy(line(0)));
+    g.lineTo(sx(10), sy(line(10)));
+    g.stroke();
+
+    g.fillStyle = series(0);
+    for (const p of points) marker(g, 0, sx(p.x), sy(p.y), 5);
+    g.fillStyle = color('--text-3');
+    g.fillText('y', 8, 16);
+    g.fillText('x', width - 14, plot.height - 8);
+    report();
+  }
+
+  function report() {
+    const best = ols(points);
+    const mine = (x: number) => m * x + c;
+    const top = (x: number) => best.intercept + best.slope * x;
+    const left = (f: (x: number) => number) => Math.min(100, Math.max(0, 100 * (1 - rSquared(points, f))));
+    $('#bar-yours').style.setProperty('--value', `${left(mine)}%`);
+    $('#bar-best').style.setProperty('--value', `${left(top)}%`);
+    write(
+      $('#readout'),
+      `Your line: <strong>y = ${m.toFixed(2)} x ${c < 0 ? '-' : '+'} ${Math.abs(c).toFixed(2)}</strong> · mean squared error <strong>${mse(points, mine).toFixed(2)}</strong>` +
+        `<br>Best line: y = ${best.slope.toFixed(2)} x ${best.intercept < 0 ? '-' : '+'} ${Math.abs(best.intercept).toFixed(2)} · mean squared error ${mse(points, top).toFixed(2)} · R² ${rSquared(points, top).toFixed(2)}`,
+    );
+  }
+
+  function sync() {
+    $('#slope-value').textContent = m.toFixed(2);
+    $('#intercept-value').textContent = c.toFixed(2);
+    slope.value = String(m);
+    intercept.value = String(c);
+  }
+
+  function moveTo(targetM: number, targetC: number) {
+    const [m0, c0] = [m, c];
+    return animate(750, (t) => {
+      const e = easeInOut(t);
+      m = lerp(m0, targetM, e);
+      c = lerp(c0, targetC, e);
+      sync();
+      plot.redraw();
+    });
+  }
+
+  [slope, intercept].forEach((el) =>
+    el.addEventListener('input', () => {
+      animate(0, () => {});
+      m = Number(slope.value);
+      c = Number(intercept.value);
+      sync();
+      plot.redraw();
+    }),
+  );
+  $('#best').addEventListener('click', () => {
+    const b = ols(points);
+    moveTo(b.slope, b.intercept);
+  });
+  $('#scramble').addEventListener('click', () => moveTo(-0.6 + Math.random() * 2, Math.random() * 8));
+  $('#reset').addEventListener('click', () => {
+    points = initial();
+    plot.redraw();
+  });
+  pointer(canvas, plot, {
+    tap: (at) => {
+      points.push({ x: Math.min(10, Math.max(0, at.x)), y: Math.min(10, Math.max(0, at.y)) });
+      plot.redraw();
+    },
+  });
+</script>

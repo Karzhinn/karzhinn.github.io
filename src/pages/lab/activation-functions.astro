@@ -1,0 +1,202 @@
+---
+import Lab from '../../layouts/Lab.astro';
+
+const code = `import numpy as np
+
+def sigmoid(z):
+    return 1 / (1 + np.exp(-z))
+
+def relu(z):
+    return np.maximum(0, z)
+
+def softmax(z):
+    e = np.exp(z - z.max())
+    return e / e.sum()
+
+z = 1.5 * 2.0 + (-1.0)        # weight * input + bias
+print(sigmoid(z), relu(z))
+print(softmax(np.array([2.0, 1.0, 0.1])))`;
+---
+
+<Lab slug="activation-functions">
+  <div class="demo">
+    <canvas id="plane" role="img" aria-label="An activation function curve with its slope, and a dot showing a neuron's current input"></canvas>
+    <div class="controls" role="group" aria-label="Activation function" id="choices"></div>
+    <div class="controls">
+      <label>Input x <input type="range" id="x" min="-3" max="3" step="0.05" value="1" /> <output id="x-value">1.00</output></label>
+      <label>Weight w <input type="range" id="w" min="-3" max="3" step="0.05" value="1.5" /> <output id="w-value">1.50</output></label>
+      <label>Bias b <input type="range" id="b" min="-4" max="4" step="0.05" value="-1" /> <output id="b-value">-1.00</output></label>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </div>
+
+  <div class="lab-prose">
+    <h2>The idea</h2>
+    <p>A neuron adds up its inputs, each multiplied by a weight, and adds a bias: <strong>z = w × x + b</strong>. It then passes z through an <strong>activation function</strong> to decide what to send on.</p>
+    <p>Without that bend, a stack of layers would collapse into one straight line. The curve is what lets a network learn shapes. The solid line is the function, and the dashed line is its slope, which tells training how much a small change in z will matter.</p>
+    <h2>Try this</h2>
+    <ul>
+      <li>On sigmoid, push z past 4 or below -4. The slope shrinks to almost nothing, so learning through that neuron slows down. This is the <strong>vanishing gradient</strong>.</li>
+      <li>Switch to ReLU. For positive z the slope stays at 1, which is one reason it is the usual choice for hidden layers.</li>
+      <li>On ReLU, move z below zero. The output and the slope are both 0, so that neuron is silent. Leaky ReLU keeps a small slope there so it can recover.</li>
+    </ul>
+  </div>
+
+  <div class="demo">
+    <h2 class="demo-title">Softmax</h2>
+    <p class="muted">For several classes, softmax turns raw scores into probabilities that add up to 1. Raise one score and the others shrink.</p>
+    <div class="softmax" id="softmax"></div>
+    <p class="readout" id="softmax-readout" aria-live="polite"></p>
+  </div>
+  <div class="lab-prose">
+    <h2>In Python</h2>
+    <pre><code>{code}</code></pre>
+  </div>
+</Lab>
+
+<script>
+  import { activations, softmax } from '../../scripts/lab/more';
+  import { $, animator, color, createPlot, easeInOut, hero, lerp, series, write } from '../../scripts/lab/plot';
+
+  const keys = Object.keys(activations);
+  const range = (id: string) => $<HTMLInputElement>(`#${id}`);
+  const [x, w, b] = [range('x'), range('w'), range('b')];
+  const animate = animator();
+  const SAMPLES = 241;
+  const xs = Array.from({ length: SAMPLES }, (_, i) => -6 + (12 * i) / (SAMPLES - 1));
+  let current = 'sigmoid';
+  let shownF = xs.map(activations.sigmoid.f);
+  let shownS = xs.map(activations.sigmoid.slope);
+
+  const plot = createPlot($<HTMLCanvasElement>('#plane'), { x: [-6, 6], y: [-1.6, 3.2] }, draw);
+  const z = () => Number(w.value) * Number(x.value) + Number(b.value);
+
+  function draw() {
+    const { context: g, sx, sy, width } = plot;
+    g.strokeStyle = color('--line-2');
+    g.lineWidth = 1;
+    g.beginPath();
+    g.moveTo(sx(-6), sy(0));
+    g.lineTo(sx(6), sy(0));
+    g.moveTo(sx(0), sy(-1.6));
+    g.lineTo(sx(0), sy(3.2));
+    g.stroke();
+
+    const trace = (values: number[]) => {
+      g.beginPath();
+      xs.forEach((v, i) => g.lineTo(sx(v), sy(values[i])));
+      g.stroke();
+    };
+    g.lineJoin = 'round';
+    g.strokeStyle = series(0);
+    g.lineWidth = 3;
+    trace(shownF);
+    g.strokeStyle = series(1);
+    g.lineWidth = 2;
+    g.setLineDash([6, 5]);
+    trace(shownS);
+    g.setLineDash([]);
+
+    const a = activations[current];
+    const at = Math.max(-6, Math.min(6, z()));
+    g.strokeStyle = color('--text-3');
+    g.setLineDash([3, 4]);
+    g.beginPath();
+    g.moveTo(sx(at), sy(0));
+    g.lineTo(sx(at), sy(a.f(at)));
+    g.stroke();
+    g.setLineDash([]);
+    hero(g, 0, sx(at), sy(a.f(at)), series(0), 7);
+    g.fillStyle = series(1);
+    g.beginPath();
+    g.arc(sx(at), sy(a.slope(at)), 4.5, 0, Math.PI * 2);
+    g.fill();
+
+    g.fillStyle = color('--text-3');
+    g.fillText('z', width - 14, sy(0) - 6);
+    g.fillStyle = series(0);
+    g.fillText('output', 10, 18);
+    g.fillStyle = series(1);
+    g.fillText('slope', 62, 18);
+  }
+
+  function report() {
+    const a = activations[current];
+    const value = z();
+    for (const [el, id] of [[x, 'x'], [w, 'w'], [b, 'b']] as const) $(`#${id}-value`).textContent = Number(el.value).toFixed(2);
+    write(
+      $('#readout'),
+      `z = ${w.value} × ${x.value} + ${b.value} = <strong>${value.toFixed(2)}</strong> · output <strong>${a.f(value).toFixed(3)}</strong> · slope <strong>${a.slope(value).toFixed(3)}</strong><br>${a.note}`,
+    );
+  }
+
+  function choose(key: string) {
+    current = key;
+    document.querySelectorAll('#choices button').forEach((el) => el.setAttribute('aria-pressed', String((el as HTMLElement).dataset.key === key)));
+    const [f0, s0] = [shownF, shownS];
+    const [f1, s1] = [xs.map(activations[key].f), xs.map(activations[key].slope)];
+    report();
+    animate(520, (t) => {
+      const e = easeInOut(t);
+      shownF = f1.map((v, i) => lerp(f0[i], v, e));
+      shownS = s1.map((v, i) => lerp(s0[i], v, e));
+      plot.redraw();
+    });
+  }
+
+  $('#choices').replaceChildren(
+    ...keys.map((key) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.textContent = activations[key].name;
+      button.dataset.key = key;
+      button.setAttribute('aria-pressed', String(key === current));
+      button.addEventListener('click', () => choose(key));
+      return button;
+    }),
+  );
+  [x, w, b].forEach((el) =>
+    el.addEventListener('input', () => {
+      report();
+      plot.redraw();
+    }),
+  );
+  report();
+
+  /* ---------- softmax ---------- */
+  const logits = [2, 1, 0.1];
+  const names = ['Cat', 'Dog', 'Bird'];
+  const rows = names.map((name, i) => {
+    const row = document.createElement('div');
+    row.className = 'soft-row';
+    const label = document.createElement('label');
+    label.textContent = name;
+    const input = document.createElement('input');
+    input.type = 'range';
+    input.min = '-4';
+    input.max = '4';
+    input.step = '0.1';
+    input.value = String(logits[i]);
+    input.setAttribute('aria-label', `${name} score`);
+    const bar = document.createElement('i');
+    bar.setAttribute('aria-hidden', 'true');
+    const text = document.createElement('output');
+    input.addEventListener('input', () => {
+      logits[i] = Number(input.value);
+      update();
+    });
+    row.append(label, input, bar, text);
+    return { row, bar, text };
+  });
+  $('#softmax').replaceChildren(...rows.map((r) => r.row));
+
+  function update() {
+    const p = softmax(logits);
+    rows.forEach(({ bar, text }, i) => {
+      bar.style.setProperty('--value', `${p[i] * 100}%`);
+      text.textContent = `${(p[i] * 100).toFixed(1)}%`;
+    });
+    write($('#softmax-readout'), `Scores ${logits.map((v) => v.toFixed(1)).join(', ')} become probabilities that add up to <strong>${(p.reduce((s, v) => s + v, 0) * 100).toFixed(0)}%</strong>.`);
+  }
+  update();
+</script>

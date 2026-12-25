@@ -1,0 +1,224 @@
+---
+import Lab from '../../layouts/Lab.astro';
+
+const code = `w = 4.0                      # starting guess
+learning_rate = 0.6
+
+for step in range(50):
+    slope = 0.5 * w          # derivative of the loss 0.25 * w ** 2
+    w = w - learning_rate * slope
+
+print(round(w, 4))           # 0.0`;
+---
+
+<Lab slug="gradient-descent">
+  <div class="demo">
+    <canvas id="curve" role="img" aria-label="A loss curve with a ball that moves downhill"></canvas>
+    <div class="controls">
+      <button type="button" id="play" class="is-primary">Play</button>
+      <button type="button" id="step">Step</button>
+      <button type="button" id="reset">Reset</button>
+      <label>Curve
+        <select id="shape">
+          <option value="bowl">One valley</option>
+          <option value="bumps">Many valleys</option>
+        </select>
+      </label>
+      <label>Learning rate
+        <input type="range" id="rate" min="0.02" max="4.2" step="0.02" value="0.6" />
+        <output id="rate-value">0.60</output>
+      </label>
+    </div>
+    <p class="readout" id="readout" aria-live="polite"></p>
+  </div>
+
+  <div class="lab-prose">
+    <p>Tap anywhere on the chart to move the starting point, or drag the ball with a mouse.</p>
+    <h2>The idea</h2>
+    <p>A model has weights, and a <strong>loss</strong> says how wrong its predictions are. Training means finding the weights with the smallest loss. Trying every possible value is hopeless, so gradient descent looks at the slope where it stands and takes a step downhill.</p>
+    <ol>
+      <li>Start from any value of the weight.</li>
+      <li>Work out the slope of the loss at that point.</li>
+      <li>Subtract the slope multiplied by the <strong>learning rate</strong>.</li>
+      <li>Repeat until the steps become tiny.</li>
+    </ol>
+    <h2>Try this</h2>
+    <ul>
+      <li>Set the learning rate to 0.1 on one valley. It gets there, slowly.</li>
+      <li>Set it to 3.5. It jumps from side to side and still settles.</li>
+      <li>Push it past 4. Each jump lands higher than the last, so training falls apart.</li>
+      <li>Switch to many valleys. The ball stops in a <strong>local minimum</strong> that is not the lowest one. Then raise the rate to 0.6 and watch it fail to settle.</li>
+    </ul>
+    <h2>In Python</h2>
+    <pre><code>{code}</code></pre>
+  </div>
+</Lab>
+
+<script>
+  import { curves, descend, type Curve } from '../../scripts/lab/algorithms';
+  import { $, animator, color, createPlayer, createPlot, easeInOut, hero, lerp, pointer, series } from '../../scripts/lab/plot';
+
+  const LIMIT = 6;
+  const rate = $<HTMLInputElement>('#rate');
+  const shape = $<HTMLSelectElement>('#shape');
+  const canvas = $<HTMLCanvasElement>('#curve');
+  let curve: Curve = curves.bowl;
+  let start = 4.5;
+  let trail = [start];
+  /* Where the ball is drawn right now, and how far it is lifted while it hops. */
+  let ball = start;
+  let lift = 0;
+  let morph = 1;
+  let before: Curve = curve;
+  const animate = animator();
+
+  const plot = createPlot(canvas, { x: [-LIMIT, LIMIT], y: [-0.5, 10] }, draw);
+  const height = (x: number) => lerp(before.f(x), curve.f(x), morph);
+
+  function draw() {
+    const { context: c, sx, sy } = plot;
+
+    c.beginPath();
+    for (let x = -LIMIT; x <= LIMIT + 0.01; x += 0.05) c.lineTo(sx(x), sy(height(x)));
+    c.strokeStyle = color('--text-2');
+    c.lineWidth = 2.5;
+    c.stroke();
+    c.lineTo(sx(LIMIT), sy(-0.5));
+    c.lineTo(sx(-LIMIT), sy(-0.5));
+    c.globalAlpha = 0.07;
+    c.fillStyle = series(0);
+    c.fill();
+
+    /* Older steps fade away. The newest one is drawn once the ball has landed. */
+    c.strokeStyle = c.fillStyle = series(1);
+    c.lineWidth = 1.5;
+    const past = trail.slice(0, -1);
+    past.forEach((x, i) => {
+      c.globalAlpha = Math.max(0.15, 1 - (past.length - 1 - i) * 0.09);
+      c.beginPath();
+      c.arc(sx(x), sy(height(x)), 3.5, 0, Math.PI * 2);
+      c.fill();
+      if (i + 1 < past.length) {
+        c.beginPath();
+        c.moveTo(sx(x), sy(height(x)));
+        c.lineTo(sx(past[i + 1]), sy(height(past[i + 1])));
+        c.stroke();
+      }
+    });
+    c.globalAlpha = 1;
+    if (past.length) {
+      c.setLineDash([3, 4]);
+      c.beginPath();
+      c.moveTo(sx(past[past.length - 1]), sy(height(past[past.length - 1])));
+      c.lineTo(sx(ball), sy(height(ball)));
+      c.stroke();
+      c.setLineDash([]);
+    }
+
+    /* The short straight line is the slope at the ball. */
+    const slope = curve.slope(ball);
+    c.strokeStyle = series(0);
+    c.lineWidth = 3;
+    c.lineCap = 'round';
+    c.beginPath();
+    c.moveTo(sx(ball - 1), sy(height(ball) - slope));
+    c.lineTo(sx(ball + 1), sy(height(ball) + slope));
+    c.stroke();
+    hero(c, 0, sx(ball), sy(height(ball)) - lift, series(1));
+
+    c.fillStyle = color('--text-3');
+    c.fillText('loss', 10, 18);
+    c.fillText('weight', plot.width - 50, plot.height - 8);
+  }
+
+  function report(note = '') {
+    const x = trail[trail.length - 1];
+    $('#readout').innerHTML =
+      `Step <strong>${trail.length - 1}</strong> · weight <strong>${x.toFixed(3)}</strong> · ` +
+      `loss <strong>${curve.f(x).toFixed(3)}</strong> · slope <strong>${curve.slope(x).toFixed(3)}</strong><br>${note}`;
+  }
+
+  /** Hops the ball from where it is to `to`. Long jumps fly higher. */
+  function hop(to: number, duration: number) {
+    const from = ball;
+    const arc = Math.min(46, Math.abs(to - from) * 14);
+    return animate(duration, (t) => {
+      ball = lerp(from, to, easeInOut(t));
+      lift = Math.sin(Math.PI * t) * arc;
+      plot.redraw();
+    });
+  }
+
+  async function step() {
+    const x = trail[trail.length - 1];
+    if (Math.abs(curve.slope(x)) < 0.01) {
+      report('The slope is almost flat, so the ball has stopped.');
+      return false;
+    }
+    const next = descend(x, Number(rate.value), curve);
+    if (Math.abs(next) > LIMIT) {
+      report('The step overshot the chart. Lower the learning rate and reset.');
+      return false;
+    }
+    trail.push(next);
+    const full = trail.length > 200;
+    report(full ? 'Still moving after 200 steps. Try a different learning rate.' : '');
+    /* Long runs speed up so they don't drag. */
+    await hop(next, Math.max(90, 460 - trail.length * 9));
+    return !full;
+  }
+
+  const player = createPlayer($<HTMLButtonElement>('#play'), step, 60);
+
+  function place(x: number) {
+    player.stop();
+    start = Math.max(-LIMIT, Math.min(LIMIT, x));
+    trail = [start];
+    report();
+  }
+
+  function reset() {
+    place(start);
+    hop(start, 420);
+  }
+
+  $('#step').addEventListener('click', () => {
+    player.stop();
+    step();
+  });
+  $('#reset').addEventListener('click', reset);
+  shape.addEventListener('change', () => {
+    player.stop();
+    before = curve;
+    curve = curves[shape.value as keyof typeof curves];
+    /* The wavy curve bends much more sharply, so it needs smaller steps to settle. */
+    rate.value = shape.value === 'bumps' ? '0.1' : '0.6';
+    $('#rate-value').textContent = Number(rate.value).toFixed(2);
+    trail = [start];
+    report();
+    const from = ball;
+    morph = 0;
+    animate(600, (t) => {
+      morph = easeInOut(t);
+      ball = lerp(from, start, morph);
+      lift = 0;
+      plot.redraw();
+    });
+  });
+  rate.addEventListener('input', () => ($('#rate-value').textContent = Number(rate.value).toFixed(2)));
+  pointer(canvas, plot, {
+    grab: (at) => Math.abs(plot.sx(at.x) - plot.sx(ball)) < 22 && Math.abs(plot.sy(at.y) - plot.sy(height(ball))) < 22,
+    drag: (at) => {
+      place(at.x);
+      animate(0, () => {});
+      ball = start;
+      lift = 0;
+      plot.redraw();
+    },
+    tap: (at) => {
+      place(at.x);
+      hop(start, 420);
+    },
+  });
+  report();
+</script>
