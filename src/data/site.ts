@@ -47,7 +47,7 @@ export const nav = [
 export const about = {
   title: 'I build software from the database to the last pixel.',
   lead: 'I’m a Computer Science graduate (BSc, UKH), now studying for an MSc, expected 2028.',
-  body: 'I’ve shipped production websites for retailers, a marketplace, a corporate agency and a women’s union, most of them in Kurdish, Arabic and English with full right-to-left support, plus a Flutter app that teaches English to Kurdish speakers. I care about security, speed and admin tools non-technical people can use.',
+  body: 'I’ve shipped production websites for retailers, a marketplace, an architecture studio, a corporate agency and a women’s union, most of them in Kurdish, Arabic and English with full right-to-left support, plus a Flutter app that teaches English to Kurdish speakers. I care about security, speed and admin tools non-technical people can use.',
   stats: [
     { value: '10', label: 'Live websites' },
     { value: '3', label: 'Languages per site, RTL' },
@@ -63,7 +63,7 @@ export const about = {
     {
       key: 'Working',
       title: 'Full-Stack Developer at Base Agency',
-      body: 'Since August 2026 I’ve been developing a business management system with per-department permissions, and building five production websites in Kurdish, Arabic and English.',
+      body: 'Since August 2026 I’ve been developing a business management system with per-department permissions, and building four production websites in Kurdish, Arabic and English.',
     },
     {
       key: 'Building',
@@ -97,7 +97,7 @@ export const experience: Experience[] = [
     details: [
       'Developing a business management system with role-based access control and per-department permissions, covering Finance, HR and Commercial Operations.',
       'Building the system required close, high-level access to its finance side, which gave me hands-on exposure to finance and accounting responsibilities.',
-      'Built five production websites in Next.js, in Kurdish, Arabic and English: baseagy.com, kryari.com, Muhammad Lighting, KRISTIAL and VEEN Boutique, including Supabase one-time-code auth and strict security headers on KRYARI.',
+      'Built four production websites in Next.js, in Kurdish, Arabic and English: baseagy.com, kryari.com, Muhammad Lighting and VEEN Boutique, including Supabase one-time-code auth and strict security headers on KRYARI.',
     ],
     tags: ['Next.js', 'Supabase', 'Role-based access', 'Kurdish, Arabic, English'],
   },
@@ -156,8 +156,8 @@ export type Project = {
   title: string;
   /** The name in its own script, shown after the title. */
   nativeTitle?: { text: string; lang: string };
-  /** feature: full-width showcase · row: showcase beside the text · more: compact entry. */
-  layout: 'feature' | 'row' | 'more';
+  /** showcase: a card with screenshots in the two-column grid · more: compact entry. */
+  layout: 'showcase' | 'more';
   /** Shown under the title when the project is public. */
   domain?: string;
   /** Short facts joined with "·": type, languages, context. */
@@ -178,7 +178,7 @@ export const projects: Project[] = [
   {
     id: 'kryari',
     title: 'KRYARI',
-    layout: 'feature',
+    layout: 'showcase',
     domain: 'kryari.com',
     facts: ['Marketplace', KAE, 'Base Agency'],
     description: [
@@ -192,7 +192,7 @@ export const projects: Project[] = [
     id: 'zman',
     title: 'Zman',
     nativeTitle: { text: 'زمان', lang: 'ckb' },
-    layout: 'feature',
+    layout: 'showcase',
     domain: 'karzhinn.github.io/zman-site',
     facts: ['Mobile app and website', 'Side project, design and development'],
     status: 'Out now on the App Store. Android is coming soon.',
@@ -211,9 +211,37 @@ export const projects: Project[] = [
     ],
   },
   {
+    id: 'obsidian',
+    title: 'Obsidian Architects',
+    layout: 'showcase',
+    domain: 'obsidianarchitects.com',
+    facts: ['Architecture studio website', KAE],
+    description: [
+      'The website of a design-build studio in Erbil. It opens on the studio’s mark, and scrolling takes you through its square opening to the house behind it. The same 45° cut from the logo shapes the frames, buttons and page transitions, mirrored for right-to-left.',
+    ],
+    stack: ['Astro', 'TypeScript', 'GSAP', 'Three.js', 'Lenis', 'Cloudflare'],
+    links: [{ href: 'https://obsidianarchitects.com/', label: 'Visit obsidianarchitects.com' }],
+    tint: '#6b6e76',
+  },
+  {
+    id: 'lewar',
+    title: 'Lewar',
+    layout: 'showcase',
+    domain: 'Lewar Control Center',
+    facts: ['Windows 11 desktop widget', 'Free and open source', 'Side project'],
+    description: [
+      'A small task, deadline and timer widget that rests on the edge of the screen. Hover to peek, click to open. A Control Center shows charts, streaks and history. No account, no telemetry and no network requests: tasks stay in one file on your computer.',
+    ],
+    stack: ['Electron', 'JavaScript', 'HTML and CSS', 'Windows 11'],
+    links: [
+      { href: 'https://github.com/Karzhinn/lewar', label: 'View on GitHub' },
+    ],
+    tint: '#6a5acd',
+  },
+  {
     id: 'baseagy',
     title: 'Base Agency',
-    layout: 'row',
+    layout: 'showcase',
     domain: 'baseagy.com',
     facts: ['Corporate platform', KAE, 'Base Agency'],
     description: [
@@ -224,48 +252,9 @@ export const projects: Project[] = [
     tint: '#1f3f99',
   },
   {
-    id: 'muhammad',
-    title: 'Muhammad Lighting',
-    layout: 'row',
-    domain: 'muhammadlighting.com',
-    facts: ['Product catalogue', KAE, 'Base Agency'],
-    description: [
-      'Catalogue for a lighting retailer with two showrooms in Erbil. Visitors build a selection board of fixtures and send it as one WhatsApp inquiry. Exported as static files, with browser language detection and a prebuilt search index.',
-    ],
-    stack: ['Next.js static export', 'GSAP ScrollTrigger', 'Lenis', 'Search index', 'Cloudflare'],
-    links: [{ href: 'https://muhammadlighting.com/', label: 'Visit muhammadlighting.com' }],
-    tint: '#c99a3a',
-  },
-  {
-    id: 'veen',
-    title: 'VEEN Boutique',
-    layout: 'row',
-    domain: 'veenboutique.com',
-    facts: ['E-commerce', KAE, 'Base Agency'],
-    description: [
-      'Online store for a women’s boutique in Erbil selling abayas, kaftans and jalabiyas: collections, search, wishlist, account, order tracking, cash on delivery across Iraq and WhatsApp ordering.',
-    ],
-    stack: ['Next.js', 'React', 'Tailwind CSS', 'Search API', 'Cloudflare'],
-    links: [{ href: 'https://veenboutique.com/', label: 'Visit veenboutique.com' }],
-    tint: '#9a7a5f',
-  },
-  {
-    id: 'kristial',
-    title: 'KRISTIAL',
-    layout: 'row',
-    domain: 'kristial.com',
-    facts: ['E-commerce', 'Cookware brand', 'Base Agency'],
-    description: [
-      'Store for cast iron, forged steel and Damascus cookware. A scroll-driven “anatomy” section takes a pan apart layer by layer. Shopping bag, USD and IQD pricing, cash on delivery.',
-    ],
-    stack: ['Next.js', 'GSAP ScrollTrigger', 'Lenis', 'Zustand', 'Tailwind CSS', 'Cloudflare'],
-    links: [{ href: 'https://kristial.com/', label: 'Visit kristial.com' }],
-    tint: '#d9976b',
-  },
-  {
     id: 'library',
     title: 'Kurdistan Women’s Union e-library',
-    layout: 'row',
+    layout: 'showcase',
     domain: 'partukyak.org',
     facts: ['Digital library', 'Sorani Kurdish, RTL', 'Jun to Aug 2026'],
     description: [
@@ -276,9 +265,22 @@ export const projects: Project[] = [
     tint: '#a35fd8',
   },
   {
+    id: 'muhammad',
+    title: 'Muhammad Lighting',
+    layout: 'more',
+    domain: 'muhammadlighting.com',
+    facts: ['Product catalogue', KAE, 'Base Agency'],
+    description: [
+      'Catalogue for a lighting retailer with two showrooms in Erbil. Visitors build a selection board of fixtures and send it as one WhatsApp inquiry. Exported as static files, with browser language detection and a prebuilt search index.',
+    ],
+    stack: ['Next.js static export', 'GSAP ScrollTrigger', 'Lenis', 'Search index', 'Cloudflare'],
+    links: [{ href: 'https://muhammadlighting.com/', label: 'Visit muhammadlighting.com' }],
+    tint: '#c99a3a',
+  },
+  {
     id: 'pergola',
     title: 'Erbil Pergola',
-    layout: 'row',
+    layout: 'more',
     domain: 'erbil-pergola.pages.dev',
     facts: ['Catalogue site and office app', KAE],
     description: [
@@ -327,17 +329,6 @@ export const projects: Project[] = [
     ],
     stack: ['Flutter', 'Dart', 'Firebase', 'Real-time chat'],
     links: [{ href: 'https://github.com/Karzhinn/fyp', label: 'View the code' }],
-  },
-  {
-    id: 'moovie',
-    title: 'Moovie',
-    layout: 'more',
-    facts: ['University project'],
-    description: [
-      'A movie rating and watchlist web app on the TMDB API with full create, read, update and delete operations.',
-    ],
-    stack: ['TMDB API', 'CRUD'],
-    links: [],
   },
 ];
 

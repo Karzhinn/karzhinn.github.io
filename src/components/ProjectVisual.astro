@@ -2,6 +2,7 @@
 /**
  * The visual for each showcased project, built from real screenshots.
  * - Websites: the desktop site in a browser window with the phone version beside it.
+ * - Lewar: the Control Center window with the open widget beside it.
  * - Zman: the app's own charcoal-and-amber look with three real screens.
  * Everything is sized in container units, so each scene scales with its frame.
  */
@@ -12,29 +13,25 @@ interface Props {
   id: string;
   title: string;
   domain?: string;
-  /** feature: full-width 16:9 (4:5 on phones) · row: 4:3 beside the text. */
-  layout: 'feature' | 'row';
 }
 
-const { id, title, domain, layout } = Astro.props;
+const { id, title, domain } = Astro.props;
 
-const shots = import.meta.glob<{ default: ImageMetadata }>('../assets/projects/*.jpg', { eager: true });
-const shot = (name: string) => shots[`../assets/projects/${name}.jpg`]?.default;
+const shots = import.meta.glob<{ default: ImageMetadata }>('../assets/projects/*.{jpg,png}', { eager: true });
+const shot = (name: string, type = 'jpg') => shots[`../assets/projects/${name}.${type}`]?.default;
 
 const desktop = shot(`${id}-desktop`);
 const mobile = shot(`${id}-mobile`);
 
-const sizes =
-  layout === 'feature'
-    ? { browser: '(max-width: 640px) 88vw, 62vw', phone: '(max-width: 640px) 35vw, 22vw' }
-    : { browser: '(max-width: 880px) 80vw, 42vw', phone: '(max-width: 880px) 32vw, 15vw' };
+const widget = shot(`${id}-widget`, 'png');
+const sizes = { browser: '(max-width: 880px) 80vw, 40vw', phone: '(max-width: 880px) 32vw, 14vw' };
 
 const zman = id === 'zman' && {
   home: shot('zman-home'),
   correct: shot('zman-correct'),
   progress: shot('zman-progress'),
 };
-const zmanSizes = '(max-width: 640px) 40vw, 20vw';
+const zmanSizes = '(max-width: 640px) 40vw, 14vw';
 ---
 
 {
@@ -89,10 +86,10 @@ const zmanSizes = '(max-width: 640px) 40vw, 20vw';
       )}
     </div>
   ) : (
-    <div class:list={['scene', 'scene-site', `layout-${layout}`]}>
+    <div class:list={['scene', 'scene-site']}>
       <div class="glow" aria-hidden="true" />
       {desktop && (
-        <figure class="browser" data-depth={layout === 'feature' ? '0.2' : '0.15'}>
+        <figure class="browser" data-depth="0.15">
           <div class="browser-bar" aria-hidden="true">
             <span class="dots">
               <i />
@@ -105,9 +102,14 @@ const zmanSizes = '(max-width: 640px) 40vw, 20vw';
         </figure>
       )}
       {mobile && (
-        <div class="device device-site" data-tilt="8" data-depth={layout === 'feature' ? '0.8' : '0.6'}>
+        <div class="device device-site" data-tilt="8" data-depth="0.6">
           <span class="island" aria-hidden="true" />
           <Image class="screen" src={mobile} alt={`${title} on a phone`} widths={[240, 360, 480, 780]} sizes={sizes.phone} />
+        </div>
+      )}
+      {widget && (
+        <div class="widget" data-depth="0.6">
+          <Image src={widget} alt={`The ${title} widget open, with tasks and a timer`} widths={[240, 420]} sizes={sizes.phone} />
         </div>
       )}
     </div>
@@ -223,132 +225,79 @@ const zmanSizes = '(max-width: 640px) 40vw, 20vw';
     height: auto;
   }
 
-  /* Full-width showcase: 16:9 frame. */
-  .layout-feature .glow {
-    top: -12cqw;
-    left: 8cqw;
-    width: 72cqw;
-  }
-
-  .layout-feature .browser {
-    top: 6.5cqw;
-    left: 7cqw;
-    width: 62cqw;
-    border-radius: 1.2cqw;
-  }
-
-  .layout-feature .browser-bar {
-    gap: 1cqw;
-    height: 2.6cqw;
-    padding: 0 1.1cqw;
-  }
-
-  .layout-feature .dots {
-    gap: 0.5cqw;
-  }
-
-  .layout-feature .dots i {
-    width: 0.75cqw;
-    height: 0.75cqw;
-  }
-
-  .layout-feature .url {
-    padding: 0.3cqw 2.6cqw;
-    font-size: 0.95cqw;
-  }
-
-  .layout-feature .device-site {
-    --w: 21.5cqw;
-    top: 7cqw;
-    left: 67cqw;
-  }
-
-  /* Showcase row: 4:3 frame beside the text. */
-  .layout-row .glow {
+  /* Placement inside the 4:3 frame. */
+  .glow {
     top: -14cqw;
     left: -4cqw;
     width: 108cqw;
   }
 
-  .layout-row .browser {
+  .browser {
     top: 9cqw;
     left: 6cqw;
     width: 80cqw;
     border-radius: 1.6cqw;
   }
 
-  .layout-row .browser-bar {
+  .browser-bar {
     gap: 1.4cqw;
     height: 4cqw;
     padding: 0 1.6cqw;
   }
 
-  .layout-row .dots {
+  .dots {
     gap: 0.8cqw;
   }
 
-  .layout-row .dots i {
+  .dots i {
     width: 1.1cqw;
     height: 1.1cqw;
   }
 
-  .layout-row .url {
+  .url {
     padding: 0.45cqw 3.6cqw;
     font-size: 1.45cqw;
   }
 
-  .layout-row .device-site {
+  .device-site {
     --w: 27cqw;
     top: 15cqw;
     left: 67cqw;
   }
 
+  .widget {
+    position: absolute;
+    top: 22cqw;
+    left: 60cqw;
+    width: 35cqw;
+    border-radius: 3cqw;
+    box-shadow:
+      0 0 0 1px rgb(255 255 255 / 0.14),
+      0 3cqw 7cqw -2cqw rgb(10 12 24 / 0.6);
+  }
+
+  .widget img {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
   @media (max-width: 640px) {
-    /* The full-width showcase becomes a taller 4:5 frame on phones. */
-    .layout-feature .glow {
-      top: 0;
-      left: -10cqw;
-      width: 120cqw;
-    }
-
-    .layout-feature .browser {
-      top: 14cqw;
-      left: 6cqw;
-      width: 88cqw;
-      border-radius: 2.4cqw;
-    }
-
-    .layout-feature .browser-bar {
-      gap: 2cqw;
-      height: 5.6cqw;
-      padding: 0 2.4cqw;
-    }
-
-    .layout-feature .dots i {
-      width: 1.6cqw;
-      height: 1.6cqw;
-    }
-
-    .layout-feature .url {
-      padding: 0.6cqw 5cqw;
-      font-size: 2.2cqw;
-    }
-
-    .layout-feature .device-site {
-      --w: 35cqw;
-      top: 47cqw;
-      left: 58cqw;
-    }
-
-    .layout-row .browser {
+    .browser {
       left: 4cqw;
       width: 76cqw;
     }
 
-    .layout-row .device-site {
+    .device-site {
       --w: 31cqw;
       top: 9cqw;
       left: 65cqw;
+    }
+
+    .widget {
+      top: 17cqw;
+      left: 56cqw;
+      width: 40cqw;
     }
   }
 
@@ -386,15 +335,15 @@ const zmanSizes = '(max-width: 640px) 40vw, 20vw';
   .zman-copy {
     position: absolute;
     top: 9cqw;
-    left: 8cqw;
+    left: 7cqw;
     display: grid;
     justify-items: start;
   }
 
   .zman-icon {
-    width: 5.6cqw;
-    height: 5.6cqw;
-    border-radius: 1.25cqw;
+    width: 8cqw;
+    height: 8cqw;
+    border-radius: 1.8cqw;
     box-shadow:
       0 0 0 1px rgb(246 245 241 / 0.12),
       0 1.6cqw 3cqw -1.2cqw rgb(0 0 0 / 0.6);
@@ -402,8 +351,8 @@ const zmanSizes = '(max-width: 640px) 40vw, 20vw';
 
   .zman-stats {
     display: grid;
-    gap: 1.5cqw;
-    margin: 3cqw 0 0;
+    gap: 2.4cqw;
+    margin: 4cqw 0 0;
     padding: 0;
     list-style: none;
   }
@@ -414,7 +363,7 @@ const zmanSizes = '(max-width: 640px) 40vw, 20vw';
   }
 
   .zman-stats strong {
-    font-size: 4.4cqw;
+    font-size: 6.2cqw;
     font-weight: 650;
     line-height: 1;
     letter-spacing: -0.045em;
@@ -423,7 +372,7 @@ const zmanSizes = '(max-width: 640px) 40vw, 20vw';
   }
 
   .zman-stats span {
-    font-size: 1.3cqw;
+    font-size: 2cqw;
     font-weight: 560;
     color: rgb(246 245 241 / 0.55);
   }
@@ -431,11 +380,11 @@ const zmanSizes = '(max-width: 640px) 40vw, 20vw';
   .zman-store {
     display: inline-flex;
     align-items: center;
-    gap: 0.8cqw;
-    margin-top: 3cqw;
-    padding: 0.9cqw 1.6cqw;
+    gap: 1.1cqw;
+    margin-top: 4cqw;
+    padding: 1.2cqw 2cqw;
     border-radius: 99px;
-    font-size: 1.2cqw;
+    font-size: 1.7cqw;
     font-weight: 600;
     color: #17171f;
     background: #ffb81c;
@@ -443,32 +392,32 @@ const zmanSizes = '(max-width: 640px) 40vw, 20vw';
   }
 
   .zman-dot {
-    width: 0.8cqw;
-    height: 0.8cqw;
+    width: 1.1cqw;
+    height: 1.1cqw;
     border-radius: 50%;
     background: #17171f;
   }
 
   .device-front {
-    --w: 20cqw;
-    top: 7cqw;
-    left: 58cqw;
+    --w: 27cqw;
+    top: 9cqw;
+    left: 53cqw;
   }
 
   .device-left,
   .device-right {
-    --w: 17cqw;
-    top: 11cqw;
+    --w: 23cqw;
+    top: 15cqw;
     filter: brightness(0.82);
   }
 
   .device-left {
-    left: 44cqw;
+    left: 36cqw;
     rotate: -7deg;
   }
 
   .device-right {
-    left: 75cqw;
+    left: 74cqw;
     rotate: 7deg;
   }
 
