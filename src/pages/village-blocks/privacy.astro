@@ -1,0 +1,95 @@
+---
+import Base from '../../layouts/Base.astro';
+import Nav from '../../components/Nav.astro';
+import Footer from '../../components/Footer.astro';
+---
+
+<Base
+  title="Village Blocks privacy policy"
+  description="What happens to information when you play Village Blocks, a puzzle game for iPhone."
+  motion={false}
+>
+  <Nav />
+  <main class="container policy" id="main">
+    <h1 class="h2">Village Blocks privacy policy</h1>
+    <p class="updated">Last updated: December 28, 2026</p>
+    <p>Village Blocks is a puzzle game for iPhone, made and run by an independent developer. This page says what happens to information when you play it.</p>
+
+    <h2>What stays on your device</h2>
+    <p>Your progress, coins, rugs and settings are saved on your device, and in your own device backups if you use them. There are no accounts and no analytics, and we run no servers for the game, so we do not receive or collect this information. Deleting the app deletes it from your device.</p>
+
+    <h2>Advertising</h2>
+    <p>The game shows ads through Google AdMob. Google and its advertising partners may process your IP address and the approximate location derived from it, device identifiers (including the advertising identifier, only if you allow tracking), how you interact with ads, and diagnostic data. This is used to show and measure ads, to limit how often you see them and to prevent fraud.</p>
+    <p>Read <a href="https://policies.google.com/technologies/partner-sites">how Google uses information from apps that use its services</a> and <a href="https://policies.google.com/privacy">Google's privacy policy</a>.</p>
+
+    <h2>Your choices</h2>
+    <ul>
+      <li>If you are in the European Economic Area, the United Kingdom or Switzerland, the game asks for your consent to the use of your data for ads. You can refuse, and you can change your answer later in the game under Settings, then "Ad privacy choices".</li>
+      <li>You can refuse tracking when iOS asks, and change it at any time in your iPhone under Settings, then Privacy &amp; Security, then Tracking.</li>
+    </ul>
+    <p>The game still works if you refuse.</p>
+
+    <h2>Your rights</h2>
+    <p>Depending on where you live, you may have the right to see, correct or delete personal data about you, to object to or limit its use, to withdraw consent and to complain to your data protection authority. We do not hold your game data ourselves. For data processed for ads you can use Google's privacy controls, or write to us and we will help.</p>
+
+    <h2>Children</h2>
+    <p>The game is not directed at children under 13.</p>
+
+    <h2>Changes</h2>
+    <p>If this policy changes, this page and the date above will change with it.</p>
+
+    <h2>Contact</h2>
+    <p>For any privacy question: <a href="mailto:zmanapp@outlook.com">zmanapp@outlook.com</a></p>
+  </main>
+  <Footer />
+</Base>
+
+<script>
+  import '../../scripts/lab/shell';
+</script>
+
+<style>
+  .policy {
+    max-width: 44rem;
+    padding-top: clamp(7rem, 14vh, 10rem);
+    padding-bottom: clamp(3rem, 8vw, 6rem);
+    line-height: 1.7;
+    color: var(--text-2);
+  }
+
+  .policy h1,
+  .policy h2 {
+    color: var(--text);
+  }
+
+  .policy h2 {
+    margin-top: 2.5rem;
+    font-size: var(--fs-h3);
+    letter-spacing: -0.024em;
+    line-height: 1.2;
+  }
+
+  .policy p,
+  .policy ul {
+    margin-top: 1rem;
+  }
+
+  .policy ul {
+    display: grid;
+    gap: 0.6rem;
+    padding-left: 1.2rem;
+    list-style: disc;
+  }
+
+  .policy a {
+    color: var(--text);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+    overflow-wrap: anywhere;
+  }
+
+  .policy .updated {
+    font-size: var(--fs-small);
+    color: var(--text-3);
+  }
+</style>

@@ -320,6 +320,17 @@ export const projects: Project[] = [
     links: [{ href: 'https://deluxe-perfume.pages.dev/', label: 'Visit the finder' }],
   },
   {
+    id: 'village-blocks',
+    title: 'Village Blocks',
+    layout: 'more',
+    facts: ['Mobile game', 'iPhone', 'In development'],
+    description: [
+      'A block puzzle with a Kurdish setting. Place shapes, clear rows and columns, and rebuild a village. Every line you clear becomes a thread in a kilim you keep. 120 levels across twelve places, a daily puzzle, and art and music made for the game.',
+    ],
+    stack: ['Capacitor', 'JavaScript', 'HTML canvas', 'AdMob', 'iOS'],
+    links: [{ href: '/village-blocks/privacy/', label: 'Privacy policy' }],
+  },
+  {
     id: 'mind',
     title: 'Mental Health Services and Support',
     layout: 'more',
